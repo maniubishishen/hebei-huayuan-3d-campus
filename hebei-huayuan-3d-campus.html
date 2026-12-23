@@ -36066,30 +36066,78 @@ varying vec3 vWPos; varying vec3 vWNrm; uniform float uNight; uniform vec3 uSkyR
     scene.add(group);
     return group;
   }
+    var SHOP_STREET = {
+    x0: -175.5, x1: -96.5,
+    topW: -184.2, botW: -174.2, botE: -98.2, topE: -88.2,
+    zN: -138.6, zS: -123.0, shopS: -106.0,
+    depth: 2.7, steps: 18
+  };
+  function shopStreetFloor(x, z) {
+    const S = SHOP_STREET;
+    if (x < S.topW || x > S.topE || z < S.zN + 0.28 || z > S.zS - 0.28) return null;
+    const top = GROUND_Y + 0.02, low = GROUND_Y - S.depth;
+    const treadW = (S.botW - S.topW) / S.steps, treadE = (S.topE - S.botE) / S.steps;
+    if (x < S.botW) {
+      const n = Math.max(1, Math.min(S.steps, Math.floor((x - S.topW) / treadW) + 1));
+      return top - n * S.depth / S.steps;
+    }
+    if (x > S.botE) {
+      const n = Math.max(1, Math.min(S.steps, Math.floor((x - S.botE) / treadE) + 1));
+      return low + n * S.depth / S.steps;
+    }
+    return low;
+  }
+  function patchShopPit(mat) {
+    if (!mat || mat.userData.sunkenShopPit) return;
+    mat.userData.sunkenShopPit = true;
+    const S = SHOP_STREET, old = mat.onBeforeCompile;
+    const xa = WX(S.topW - 0.42).toFixed(3), xb = WX(S.topE + 0.42).toFixed(3);
+    const za = WZ(S.zN - 0.42).toFixed(3), zb = WZ(S.zS + 0.18).toFixed(3);
+    mat.onBeforeCompile = function(sh, renderer2) {
+      if (old) old.call(this, sh, renderer2);
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vShopPitPos;").replace("#include <project_vertex>", "#include <project_vertex>\nvShopPitPos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vShopPitPos;").replace("#include <color_fragment>", `if (vShopPitPos.x > ${xa} && vShopPitPos.x < ${xb} && vShopPitPos.z > ${za} && vShopPitPos.z < ${zb}) discard;
+#include <color_fragment>`);
+    };
+    const oldKey = mat.customProgramCacheKey.bind(mat);
+    mat.customProgramCacheKey = () => oldKey() + "|sunken-shop-pit-v1";
+    mat.needsUpdate = true;
+  }
   function buildGroundShops() {
     const group = new Group();
-    group.name = "campus_ground_shops";
-    const ox = modelShift.x, oz = modelShift.z;
-    const y0 = GROUND_Y + 0.02;
-    const x0 = -175.5, x1 = -96.5, zN = -123.0, zS = -106.0;
+    group.name = "campus_sunken_shops";
+    const S = SHOP_STREET, ox = modelShift.x, oz = modelShift.z;
+    const topY = GROUND_Y + 0.02, y0 = GROUND_Y - S.depth;
+    const x0 = S.x0, x1 = S.x1, zN = S.zS, zS = S.shopS;
     const sx = x1 - x0, sz = zS - zN, cx = (x0 + x1) / 2, cz = (zN + zS) / 2;
-    BLOCKS.push([x0 - 0.15, x1 + 0.15, zN - 0.3, zS, y0 + 9.6]);
-    const matWall = new MeshStandardMaterial({ color: 0xc3c7c6, roughness: 0.9, metalness: 0.02 });
-    const matWallLight = new MeshStandardMaterial({ color: 0xd7d9d5, roughness: 0.88, metalness: 0.02 });
-    const matColumn = new MeshStandardMaterial({ color: 0xa6acae, roughness: 0.86, metalness: 0.03 });
-    const matTrim = new MeshStandardMaterial({ color: 0x8b9396, roughness: 0.82, metalness: 0.05 });
-    const matCore = new MeshStandardMaterial({ color: 0x303a40, roughness: 0.9, metalness: 0.05 });
+    const streetCX = (S.topW + S.topE) / 2, streetLen = S.topE - S.topW;
+    const streetD = S.zS - S.zN, streetCZ = (S.zN + S.zS) / 2;
+    const roofY = y0 + 4.18;
+    BLOCKS.push([x0 - 0.12, x1 + 0.12, zN - 0.08, zS, roofY]);
+    // 北侧挡墙和两端楼梯侧墙参与碰撞，但两个楼梯口保持畅通。
+    WALL_COLLIDERS.push(
+      [S.topW - 0.2, S.topE + 0.2, S.zN - 0.34, S.zN + 0.30],
+      [S.topW - 0.15, x0, S.zS - 0.28, S.zS + 0.28],
+      [x1, S.topE + 0.15, S.zS - 0.28, S.zS + 0.28]
+    );
+    const matWall = new MeshStandardMaterial({ color: 0xbfc3c0, roughness: 0.94, metalness: 0.01 });
+    const matWallLight = new MeshStandardMaterial({ color: 0xd7d9d4, roughness: 0.9, metalness: 0.01 });
+    const matColumn = new MeshStandardMaterial({ color: 0x969e9e, roughness: 0.88, metalness: 0.03 });
+    const matTrim = new MeshStandardMaterial({ color: 0x7d888b, roughness: 0.84, metalness: 0.06 });
+    const matCore = new MeshStandardMaterial({ color: 0x3a4142, roughness: 0.92, metalness: 0.03 });
     const matFrame = new MeshStandardMaterial({ color: 0x252e33, roughness: 0.55, metalness: 0.35 });
-    const matGlass = new MeshStandardMaterial({ color: 0x526c7c, roughness: 0.22, metalness: 0.55 });
-    const matRoof = new MeshStandardMaterial({ color: 0x7e8688, roughness: 0.95, metalness: 0.02 });
-    const matPave = new MeshStandardMaterial({ color: 0xa2a39e, roughness: 0.96, metalness: 0 });
-    const matPaveLine = new MeshStandardMaterial({ color: 0x868782, roughness: 0.96, metalness: 0 });
-    const matSteel = new MeshStandardMaterial({ color: 0xdde4e6, roughness: 0.3, metalness: 0.72 });
-    const matStone = new MeshStandardMaterial({ color: 0xa8a9a5, roughness: 0.94, metalness: 0 });
-    const matStoneCap = new MeshStandardMaterial({ color: 0xc8c9c4, roughness: 0.9, metalness: 0 });
+    const matPave = new MeshStandardMaterial({ color: 0xa6a69f, roughness: 0.96, metalness: 0 });
+    const matPaveLine = new MeshStandardMaterial({ color: 0x777d7b, roughness: 0.96, metalness: 0 });
+    const matSteel = new MeshStandardMaterial({ color: 0xdde4e6, roughness: 0.28, metalness: 0.76 });
+    const matDarkSteel = new MeshStandardMaterial({ color: 0x465156, roughness: 0.48, metalness: 0.52 });
     const matAC = new MeshStandardMaterial({ color: 0xdde0dd, roughness: 0.78, metalness: 0.05 });
     const matFan = new MeshStandardMaterial({ color: 0x4c575d, roughness: 0.65, metalness: 0.25 });
-    const matWarm = new MeshStandardMaterial({ color: 0xffe4a8, emissive: 0xffbf66, emissiveIntensity: 0.7, roughness: 0.6 });
+    const matWarm = new MeshStandardMaterial({ color: 0xffe4a8, emissive: 0xffbf66, emissiveIntensity: 1.05, roughness: 0.6 });
+    const matWood = new MeshStandardMaterial({ color: 0x9b6239, roughness: 0.82, metalness: 0 });
+    const matGreen = new MeshStandardMaterial({ color: 0x3d7250, roughness: 0.9, metalness: 0 });
+    const matSoil = new MeshStandardMaterial({ color: 0x49392b, roughness: 1 });
+    const matRed = new MeshStandardMaterial({ color: 0xb74236, roughness: 0.72 });
+    const matBlue = new MeshStandardMaterial({ color: 0x377c9c, roughness: 0.72 });
     const box = (w, h, d, x, y, z, mat, shadow = true) => {
       const m = new Mesh(new BoxGeometry(w, h, d), mat);
       m.position.set(x + ox, y, z + oz);
@@ -36115,6 +36163,11 @@ varying vec3 vWPos; varying vec3 vWNrm; uniform float uNight; uniform vec3 uSkyR
       group.add(m);
       return m;
     };
+    const cyl = (rt, rb, h, x, y, z, mat, n = 12) => {
+      const m = new Mesh(new CylinderGeometry(rt, rb, h, n), mat);
+      m.position.set(x + ox, y, z + oz);
+      m.castShadow = true; m.receiveShadow = true; group.add(m); return m;
+    };
     const mkTex = (w, h, draw) => {
       const c = document.createElement("canvas");
       c.width = w; c.height = h;
@@ -36124,41 +36177,95 @@ varying vec3 vWPos; varying vec3 vWNrm; uniform float uNight; uniform vec3 uSkyR
       t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       return t;
     };
-    const bayW = sx / 8;
-    // ===== 店前人行街与铺装 =====
-    const zWall = -138.6;
-    const streetD = zWall - zN;
-    box(sx + 5, 0.12, streetD + 0.2, cx, y0 + 0.06, (zWall + zN) / 2 - 0.05, matPave, false);
-    for (let gx = x0 + 2; gx < x1; gx += 5.2) {
-      box(0.07, 0.015, streetD - 0.4, gx, y0 + 0.125, (zWall + zN) / 2 - 0.05, matPaveLine, false);
+    const labelMat = (tex, glow = 0.12) => new MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: glow, roughness: 0.55, metalness: 0.03 });
+
+    // 挖开原地面中的下沉通道；仅地面、道路和人行道材质被切开，商铺与设施不受影响。
+    const patched = new Set();
+    scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const isOuter = o.geometry && o.geometry.type === "CircleGeometry";
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((m) => {
+        if (!m || patched.has(m)) return;
+        if (isOuter || /^(terrain|asphalt|pave_walk|paint_white|plaza|ground)/.test(m.name || "")) {
+          patched.add(m); patchShopPit(m);
+        }
+      });
+    });
+
+    // 低于校园地面的街底、排水沟与铺装。
+    box(streetLen + 0.4, 0.30, streetD + 0.25, streetCX, y0 - 0.15, streetCZ, matPave, false);
+    box(streetLen - 1.0, 0.025, 0.20, streetCX, y0 + 0.014, S.zN + 0.65, matDarkSteel, false);
+    for (let x = S.topW + 1.2; x < S.topE - 0.5; x += 2.4) {
+      box(0.035, 0.018, streetD - 1.1, x, y0 + 0.018, streetCZ, matPaveLine, false);
     }
-    box(sx + 4, 0.015, 0.07, cx, y0 + 0.125, zWall + 4.4, matPaveLine, false);
-    box(sx + 4, 0.015, 0.07, cx, y0 + 0.125, zN - 5.8, matPaveLine, false);
-    // ===== 主体结构 =====
-    box(sx + 0.25, 0.32, sz + 0.25, cx, y0 + 0.16, cz, matTrim, true);
-    box(sx, 4.2, sz - 0.55, cx, y0 + 2.1, cz + 0.18, matCore, true);
-    box(sx, 4.8, sz, cx, y0 + 4.2 + 2.4, cz, matWall, true);
-    box(sx - 1.2, 0.08, sz - 1.2, cx, y0 + 9.03, cz, matRoof, false);
-    box(sx + 0.28, 0.55, sz + 0.28, cx, y0 + 9.15, cz, matWallLight, true);
-    box(sx + 0.34, 0.16, sz + 0.34, cx, y0 + 9.46, cz, matTrim, true);
-    // 雨棚 / 檐口 / 腰线
-    box(sx + 0.5, 0.16, 1.65, cx, y0 + 4.25, zN - 0.65, matTrim, true);
-    box(sx + 0.32, 0.5, 0.7, cx, y0 + 4.47, zN - 0.18, matWallLight, true);
-    box(sx + 0.46, 0.34, 0.88, cx, y0 + 8.98, zN - 0.22, matWallLight, true);
-    box(sx + 0.56, 0.14, 1.0, cx, y0 + 9.2, zN - 0.28, matTrim, true);
-    box(sx + 0.2, 0.22, 0.42, cx, y0 + 4.86, zN - 0.12, matTrim, false);
-    // 屋顶设备
-    const roofGear = [[-160, 9.55, -118.5, 6.2, 0.9, 2.6], [-139, 9.55, -119, 7.4, 1.0, 2.8], [-114, 9.55, -118.2, 5.2, 0.85, 2.4]];
-    roofGear.forEach(([rx, ry, rz, rw, rh, rd]) => box(rw, rh, rd, rx, y0 + ry, rz, matAC, true));
-    // ===== 底层商铺 =====
+    for (let z = S.zN + 2.4; z < S.zS - 0.5; z += 2.4) {
+      box(streetLen - 1.0, 0.018, 0.035, streetCX, y0 + 0.018, z, matPaveLine, false);
+    }
+    for (let x = S.botW + 1.0; x < S.botE; x += 5.0) {
+      box(0.55, 0.028, 0.28, x, y0 + 0.025, S.zN + 0.65, matFrame, false);
+      for (let k = -2; k <= 2; k++) box(0.035, 0.012, 0.29, x + k * 0.1, y0 + 0.043, S.zN + 0.65, matSteel, false);
+    }
+
+    // 北侧连续混凝土挡墙，墙顶与校园地面齐平。
+    box(streetLen + 0.35, S.depth + 0.14, 0.55, streetCX, y0 + S.depth / 2, S.zN - 0.03, matWall, true);
+    box(streetLen + 0.48, 0.16, 0.68, streetCX, topY + 0.08, S.zN - 0.03, matWallLight, true);
+    // 南侧楼梯外侧挡墙；中段是商铺立面。
+    box(x0 - S.topW + 0.15, S.depth + 0.14, 0.50, (S.topW + x0) / 2, y0 + S.depth / 2, S.zS, matWall, true);
+    box(S.topE - x1 + 0.15, S.depth + 0.14, 0.50, (x1 + S.topE) / 2, y0 + S.depth / 2, S.zS, matWall, true);
+
+    // 不锈钢栏杆：沿挡墙和两处楼梯顶部连续布置。
+    const railLine = (xa, za, xb, zb, ya, yb, posts) => {
+      bar(xa, ya, za, xb, yb, zb, 0.055, matSteel);
+      bar(xa, ya - 0.43, za, xb, yb - 0.43, zb, 0.035, matSteel);
+      for (let i = 0; i <= posts; i++) {
+        const t = i / posts, x = xa + (xb - xa) * t, z = za + (zb - za) * t, y = ya + (yb - ya) * t;
+        bar(x, y - 1.0, z, x, y + 0.02, z, 0.045, matSteel);
+      }
+    };
+    railLine(S.topW, S.zN + 0.02, S.topE, S.zN + 0.02, topY + 1.0, topY + 1.0, 32);
+    railLine(S.topW, S.zS - 0.02, x0, S.zS - 0.02, topY + 1.0, topY + 1.0, 4);
+    railLine(x1, S.zS - 0.02, S.topE, S.zS - 0.02, topY + 1.0, topY + 1.0, 4);
+
+    // 西端下楼梯：从校园地面逐级下到商业街。
+    const treadW = (S.botW - S.topW) / S.steps, rise = S.depth / S.steps;
+    for (let i = 0; i < S.steps; i++) {
+      const xa = S.topW + i * treadW, yTop = topY - (i + 1) * rise;
+      box(treadW + 0.025, yTop - y0 + 0.02, streetD - 1.1, xa + treadW / 2, y0 + (yTop - y0) / 2, streetCZ, matWallLight, false);
+      box(treadW - 0.07, 0.022, 0.11, xa + treadW / 2, yTop + 0.018, S.zS - 0.72, matPaveLine, false);
+    }
+    // 东端上楼梯：从街底逐级返回校园地面。
+    const treadE = (S.topE - S.botE) / S.steps;
+    for (let i = 0; i < S.steps; i++) {
+      const xa = S.botE + i * treadE, yTop = y0 + (i + 1) * rise;
+      box(treadE + 0.025, yTop - y0 + 0.02, streetD - 1.1, xa + treadE / 2, y0 + (yTop - y0) / 2, streetCZ, matWallLight, false);
+      box(treadE - 0.07, 0.022, 0.11, xa + treadE / 2, yTop + 0.018, S.zS - 0.72, matPaveLine, false);
+    }
+    // 两处楼梯内侧的斜扶手。
+    [S.zN + 0.72, S.zS - 0.72].forEach((z) => {
+      railLine(S.topW + 0.2, z, S.botW - 0.1, z, topY + 0.90, y0 + 0.90, 6);
+      railLine(S.botE + 0.1, z, S.topE - 0.2, z, y0 + 0.90, topY + 0.90, 6);
+    });
+    box(2.4, 0.12, streetD + 0.05, S.topW - 1.15, topY - 0.02, streetCZ, matPave, false);
+    box(2.4, 0.12, streetD + 0.05, S.topE + 1.15, topY - 0.02, streetCZ, matPave, false);
+
+    // 下沉商铺主体：不是独立的地面两层楼，而是沿下沉通道排列的一层店面。
+    box(sx + 0.25, 0.25, sz + 0.25, cx, y0 + 0.125, cz, matTrim, true);
+    box(sx, 4.0, sz - 0.25, cx, y0 + 2.0, cz + 0.12, matCore, true);
+    box(sx + 0.30, 0.36, sz + 0.25, cx, roofY - 0.10, cz, matWallLight, true);
+    box(sx + 0.46, 0.14, sz + 0.40, cx, roofY + 0.12, cz, matTrim, true);
+    // 店前连续雨棚和暖色灯带。
+    box(sx + 0.45, 0.16, 1.45, cx, y0 + 3.55, zN - 0.64, matTrim, true);
+    box(sx + 0.10, 0.075, 0.11, cx, y0 + 3.43, zN - 1.28, matWarm, false);
+    box(sx + 0.20, 0.30, 0.40, cx, y0 + 3.90, zN - 0.12, matWallLight, true);
+
+    const bayW = sx / 8;
     const shopNames = ["校园超市", "茶饮·果茶", "煎饼果子", "水果捞", "文具打印", "炸鸡汉堡", "快递驿站", "面包烘焙"];
     const shopBgs = ["#c8443c", "#2f8e63", "#d87a2c", "#2e78b8", "#b8506e", "#c9982c", "#2b8d94", "#8a5a3c"];
     const prodCols = ["#e25b45", "#f2c14e", "#4f9d6c", "#4c7fb8", "#e7a3b5", "#f0e3c2", "#d5793a", "#7fb7c9"];
     const interiorCols = [["#ffe6ae", "#e0a154"], ["#ffe9c0", "#d69a55"], ["#ffdc98", "#c98442"], ["#ffe2a6", "#d99950"]];
     for (let i = 0; i < 8; i++) {
-      const bc = x0 + (i + 0.5) * bayW;
-      const bg = shopBgs[i];
-      const icol = interiorCols[i % interiorCols.length];
+      const bc = x0 + (i + 0.5) * bayW, bg = shopBgs[i], icol = interiorCols[i % interiorCols.length];
       const frontTex = mkTex(512, 220, (g, w, h) => {
         const grd = g.createLinearGradient(0, 0, 0, h);
         grd.addColorStop(0, icol[0]); grd.addColorStop(0.55, "#f3c57d"); grd.addColorStop(1, icol[1]);
@@ -36169,15 +36276,12 @@ varying vec3 vWPos; varying vec3 vWNrm; uniform float uNight; uniform vec3 uSkyR
           const sy = 82 + row * 42;
           g.fillStyle = "rgba(94,62,36,.5)"; g.fillRect(34, sy, w - 68, 6);
           for (let k = 0; k < 12; k++) {
-            const px = 44 + k * 36;
-            const ph = 15 + ((k * 7 + row * 5 + i * 3) % 11);
-            g.fillStyle = prodCols[(k + row * 2 + i) % prodCols.length];
-            g.fillRect(px, sy - ph, 21, ph);
+            const px = 44 + k * 36, ph = 15 + ((k * 7 + row * 5 + i * 3) % 11);
+            g.fillStyle = prodCols[(k + row * 2 + i) % prodCols.length]; g.fillRect(px, sy - ph, 21, ph);
             g.fillStyle = "rgba(255,255,255,.28)"; g.fillRect(px + 2, sy - ph + 2, 4, Math.max(3, ph - 6));
           }
         }
-        g.fillStyle = "rgba(42,32,24,.5)";
-        g.fillRect(292, 132, 128, 76);
+        g.fillStyle = "rgba(42,32,24,.5)"; g.fillRect(292, 132, 128, 76);
         g.beginPath(); g.arc(356, 122, 28, 0, 6.283); g.fill();
         g.fillStyle = "rgba(255,255,255,.11)";
         g.beginPath(); g.moveTo(40, h); g.lineTo(168, 0); g.lineTo(235, 0); g.lineTo(108, h); g.closePath(); g.fill();
@@ -36187,10 +36291,9 @@ varying vec3 vWPos; varying vec3 vWNrm; uniform float uNight; uniform vec3 uSkyR
         g.fillRect(250, 110, 7, 104);
         g.fillStyle = "rgba(255,255,255,.55)"; g.fillRect(238, 120, 5, 34);
       });
-      const frontMat = new MeshStandardMaterial({ map: frontTex, emissive: 0xffffff, emissiveMap: frontTex, emissiveIntensity: 0.34, roughness: 0.38, metalness: 0.06 });
-      plane(bayW - 1.55, 3.0, bc, y0 + 1.98, zN - 0.035, frontMat);
-      box(bayW - 1.35, 0.2, 0.32, bc, y0 + 0.44, zN - 0.08, matFrame, false);
-      box(bayW - 1.35, 0.13, 0.36, bc, y0 + 3.52, zN - 0.1, matTrim, false);
+      plane(bayW - 1.35, 2.55, bc, y0 + 1.47, zN - 0.055, labelMat(frontTex, 0.40));
+      box(bayW - 1.2, 0.20, 0.34, bc, y0 + 0.18, zN - 0.10, matFrame, false);
+      box(bayW - 1.2, 0.13, 0.36, bc, y0 + 2.79, zN - 0.12, matTrim, false);
       const signTex = mkTex(512, 96, (g, w, h) => {
         g.fillStyle = bg; g.fillRect(0, 0, w, h);
         const ov = g.createLinearGradient(0, 0, 0, h);
@@ -36202,98 +36305,190 @@ varying vec3 vWPos; varying vec3 vWNrm; uniform float uNight; uniform vec3 uSkyR
         g.lineWidth = 4; g.strokeStyle = "rgba(0,0,0,.22)"; g.strokeText(shopNames[i], w / 2, h / 2 + 3);
         g.fillStyle = "#fff7e6"; g.fillText(shopNames[i], w / 2, h / 2 + 2);
       });
-      const signMat = new MeshStandardMaterial({ map: signTex, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 0.2, roughness: 0.55, metalness: 0.05 });
-      plane(bayW - 1.28, 0.82, bc, y0 + 3.95, zN - 0.175, signMat);
-      // 店招下的小射灯
-      box(0.5, 0.1, 0.18, bc - bayW * 0.28, y0 + 4.08, zN - 0.44, matWarm, false);
-      box(0.5, 0.1, 0.18, bc + bayW * 0.28, y0 + 4.08, zN - 0.44, matWarm, false);
-      // 二层窗
-      const winW = bayW - 2.35, winY = y0 + 6.16;
-      plane(winW, 2.35, bc, winY, zN - 0.03, matGlass);
-      box(winW + 0.28, 0.14, 0.3, bc, winY - 1.22, zN - 0.1, matTrim, false);
-      box(winW + 0.28, 0.14, 0.3, bc, winY + 1.22, zN - 0.1, matTrim, false);
-      [-winW / 6, winW / 6].forEach((dx) => box(0.13, 2.35, 0.18, bc + dx, winY, zN - 0.11, matWallLight, false));
-      box(winW, 0.1, 0.16, bc, winY, zN - 0.11, matWallLight, false);
-      // 空调外机
-      const acx = bc + (i % 2 ? bayW * 0.24 : -bayW * 0.24);
-      box(1.05, 0.72, 0.4, acx, y0 + 4.96, zN - 0.26, matAC, true);
-      const fan = new Mesh(new CylinderGeometry(0.23, 0.23, 0.04, 18), matFan);
+      plane(bayW - 1.12, 0.72, bc, y0 + 3.12, zN - 0.18, labelMat(signTex, 0.24));
+      // 店铺之间的立柱、门牌、空调和管线。
+      box(0.56, 3.85, 0.55, x0 + i * bayW, y0 + 1.93, zN - 0.16, matColumn, true);
+      box(0.95, 0.70, 0.52, bc + bayW * 0.28, y0 + 3.96, zN - 0.38, matAC, true);
+      const fan = cyl(0.23, 0.23, 0.035, bc + bayW * 0.28, y0 + 3.96, zN - 0.66, matFan, 18);
       fan.rotation.x = Math.PI / 2;
-      fan.position.set(acx + ox, y0 + 4.96, zN - 0.47 + oz);
-      group.add(fan);
-      box(1.2, 0.08, 0.46, acx, y0 + 4.55, zN - 0.24, matTrim, false);
-    }
-    // 立柱
-    for (let i = 0; i <= 8; i++) {
-      const cxp = x0 + i * bayW;
-      box(0.82, 4.24, 0.56, cxp, y0 + 2.12, zN - 0.18, matColumn, true);
-      box(1.02, 0.58, 0.7, cxp, y0 + 0.29, zN - 0.22, matTrim, true);
-      box(1.0, 0.2, 0.68, cxp, y0 + 4.06, zN - 0.22, matWallLight, true);
-    }
-    // 店前立牌
-    const standees = [
-      [x0 + bayW * 1.25, "#d95b2b"], [x0 + bayW * 3.2, "#c73b45"], [x0 + bayW * 4.8, "#2e8b62"], [x0 + bayW * 6.3, "#2c75b5"]
-    ];
-    standees.forEach(([sxp, sc], i) => {
-      const m = new MeshStandardMaterial({ color: sc, roughness: 0.7, metalness: 0.05 });
-      box(0.62, 1.78, 0.14, sxp, y0 + 0.89, zN - 1.9, m, true);
-      box(0.5, 0.34, 0.02, sxp, y0 + 1.45, zN - 1.985, matWallLight, false);
-      box(0.4, 0.12, 0.02, sxp, y0 + 0.92, zN - 1.985, matWarm, false);
-      box(0.62, 0.1, 0.5, sxp, y0 + 0.13, zN - 1.9, matTrim, false);
-    });
-    // ===== 对面挡土墙 + 不锈钢栏杆 =====
-    const gapL = -112.4, gapR = -104.9;
-    const wallSegs = [[x0 - 1.4, gapL], [gapR, x1 + 1.4]];
-    wallSegs.forEach(([a, b]) => {
-      const wlen = b - a, wc = (a + b) / 2;
-      box(wlen, 1.5, 0.46, wc, y0 + 0.75, zWall, matStone, true);
-      box(wlen + 0.1, 0.14, 0.64, wc, y0 + 1.57, zWall, matStoneCap, true);
-      box(wlen, 0.06, 0.02, wc, y0 + 0.8, zWall + 0.24, matTrim, false);
-      box(wlen, 0.06, 0.02, wc, y0 + 1.25, zWall + 0.24, matTrim, false);
-      for (let jx = a + 3.6; jx < b - 0.5; jx += 4.6) box(0.06, 1.42, 0.02, jx, y0 + 0.72, zWall + 0.245, matTrim, false);
-      const railY = y0 + 1.64;
-      bar(a + 0.15, railY + 1.05, zWall, b - 0.15, railY + 1.05, zWall, 0.055, matSteel);
-      bar(a + 0.15, railY + 0.54, zWall, b - 0.15, railY + 0.54, zWall, 0.038, matSteel);
-      bar(a + 0.15, railY + 0.1, zWall, b - 0.15, railY + 0.1, zWall, 0.032, matSteel);
-      for (let px = a + 0.15; px <= b - 0.1; px += 2.65) {
-        bar(px, railY, zWall, px, railY + 1.06, zWall, 0.045, matSteel);
-      }
-    });
-    // 楼梯口顶部平台
-    const stairW = gapR - gapL, stairCx = (gapL + gapR) / 2;
-    box(stairW, 1.5, 1.05, stairCx, y0 + 0.75, zWall - 0.18, matStone, true);
-    // 不锈钢栏杆转角封边
-    [-1, 1].forEach((sd) => {
-      const rx = stairCx + sd * (stairW / 2 - 0.12);
-      bar(rx, y0 + 1.64, zWall - 0.68, rx, y0 + 2.7, zWall - 0.68, 0.05, matSteel);
-      bar(rx, y0 + 2.7, zWall - 0.68, rx, y0 + 2.7, zWall + 0.28, 0.05, matSteel);
-      bar(rx, y0 + 2.18, zWall - 0.68, rx, y0 + 2.18, zWall + 0.28, 0.035, matSteel);
-    });
-    // ===== 下行台阶 + 双侧不锈钢扶手 =====
-    const steps = 10, rise = 1.44 / steps, tread = 0.35, sw = stairW - 0.72;
-    for (let i = 0; i < steps; i++) {
-      const topY = y0 + 1.36 - i * rise;
-      const zc = zWall + 0.34 + i * tread + tread / 2;
-      box(sw, topY - y0, tread + 0.015, stairCx, (topY + y0) / 2, zc, i % 2 ? matStone : matStoneCap, true);
-    }
-    const zBot = zWall + 0.34 + steps * tread;
-    [-1, 1].forEach((sd) => {
-      const rx = stairCx + sd * (sw / 2 + 0.06);
-      const topRailY = y0 + 1.36 + 0.92, botRailY = y0 + 0.12 + 0.92;
-      bar(rx, topRailY, zWall + 0.3, rx, botRailY, zBot + 0.12, 0.055, matSteel);
-      bar(rx, topRailY - 0.42, zWall + 0.3, rx, botRailY - 0.42, zBot + 0.12, 0.034, matSteel);
-      [0, 0.28, 0.55, 0.8, 1].forEach((t) => {
-        const pz = zWall + 0.3 + (zBot - zWall + 0.12 - 0.3) * t;
-        const stepTop = y0 + 1.36 - Math.min(steps - 1, Math.floor((pz - zWall - 0.34) / tread)) * rise;
-        const railY = topRailY + (botRailY - topRailY) * t;
-        bar(rx, stepTop, pz, rx, railY, pz, 0.042, matSteel);
+      bar(bc - bayW * 0.38, y0 + 0.3, zN - 0.26, bc - bayW * 0.38, y0 + 3.95, zN - 0.26, 0.035, matDarkSteel);
+      box(0.48, 0.08, 0.16, bc - bayW * 0.26, y0 + 3.48, zN - 0.72, matWarm, false);
+      box(0.48, 0.08, 0.16, bc + bayW * 0.26, y0 + 3.48, zN - 0.72, matWarm, false);
+      // 店门两侧的小海报。
+      const posterTex = mkTex(128, 180, (g, w, h) => {
+        g.fillStyle = i % 2 ? "#f4e5be" : "#e7f0e8"; g.fillRect(0, 0, w, h);
+        g.fillStyle = bg; g.fillRect(0, 0, w, 38);
+        g.fillStyle = "#fff"; g.font = '700 20px "Microsoft YaHei",sans-serif'; g.textAlign = "center"; g.fillText(i === 6 ? "包裹到站" : "校园特惠", w / 2, 26);
+        g.fillStyle = "#4a4a43"; g.font = '16px "Microsoft YaHei",sans-serif';
+        g.fillText(i === 6 ? "取件请进店" : "欢迎同学光临", w / 2, 70);
+        g.fillStyle = bg; g.fillRect(20, 92, w - 40, 52);
+        g.fillStyle = "#fff"; g.font = '700 22px "Microsoft YaHei",sans-serif'; g.fillText(i === 6 ? "快递" : "新品", w / 2, 126);
       });
-    });
-    scene.add(group);
-    return group;
-  }
+      plane(0.60, 0.88, bc - bayW * 0.37, y0 + 1.40, zN - 0.24, labelMat(posterTex, 0.08));
+    }
+    box(0.56, 3.85, 0.55, x1, y0 + 1.93, zN - 0.16, matColumn, true);
 
-  function buildLamps(model) {
+    // 挡墙上的导视与公告栏，朝向下方步行街。
+    const wallSigns = [[-163, "学生公寓生活服务街"], [-137, "超市 · 餐饮 · 打印 · 快递"], [-111, "文明通行  靠右慢行"]];
+    wallSigns.forEach(([x, text], idx) => {
+      const tex = mkTex(512, 160, (g, w, h) => {
+        g.fillStyle = idx === 1 ? "#f0e6cd" : "#315f67"; g.fillRect(0, 0, w, h);
+        g.strokeStyle = idx === 1 ? "#9a6640" : "#d9c892"; g.lineWidth = 10; g.strokeRect(8, 8, w - 16, h - 16);
+        g.fillStyle = idx === 1 ? "#5e4230" : "#fff4cf"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.font = '700 42px "Microsoft YaHei",sans-serif'; g.fillText(text, w / 2, h / 2);
+      });
+      const p = plane(6.6, 1.55, x, y0 + 1.55, S.zN + 0.27, labelMat(tex, 0.08));
+      p.rotation.y = 0;
+      box(6.85, 0.10, 0.12, x, y0 + 2.36, S.zN + 0.30, matDarkSteel, false);
+    });
+
+    // 两个入口的明确上下行导视。
+    const entrySign = (x, text, rot) => {
+      const tex = mkTex(512, 150, (g, w, h) => {
+        g.fillStyle = "#2d6862"; g.fillRect(0, 0, w, h);
+        g.fillStyle = "#f4e5ae"; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10);
+        g.fillStyle = "#fff9df"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.font = '700 52px "Microsoft YaHei",sans-serif'; g.fillText(text, w / 2, h / 2);
+      });
+      const p = plane(4.8, 1.05, x, topY + 1.65, streetCZ, labelMat(tex, 0.16)); p.rotation.y = rot;
+      bar(x, topY, streetCZ - 1.65, x, topY + 2.15, streetCZ - 1.65, 0.065, matDarkSteel);
+      bar(x, topY, streetCZ + 1.65, x, topY + 2.15, streetCZ + 1.65, 0.065, matDarkSteel);
+    };
+    entrySign(S.topW - 0.65, "生活服务街  ↓ 下楼梯", -Math.PI / 2);
+    entrySign(S.topE + 0.65, "↑ 上楼梯  返回校园", Math.PI / 2);
+
+    // 自动售货机。
+    const vending = (x, z, color, title) => {
+      box(1.05, 1.95, 0.72, x, y0 + 0.98, z, new MeshStandardMaterial({ color, roughness: 0.52, metalness: 0.18 }), true);
+      const tex = mkTex(180, 300, (g, w, h) => {
+        g.fillStyle = "#e9f4f1"; g.fillRect(8, 10, w - 16, h - 20);
+        g.fillStyle = color; g.fillRect(8, 10, w - 16, 46);
+        g.fillStyle = "#fff"; g.font = '700 22px "Microsoft YaHei",sans-serif'; g.textAlign = "center"; g.fillText(title, w / 2, 42);
+        for (let r = 0; r < 4; r++) for (let k = 0; k < 5; k++) {
+          g.fillStyle = prodCols[(r * 3 + k) % prodCols.length]; g.fillRect(20 + k * 28, 78 + r * 38, 15, 25);
+          g.fillStyle = "rgba(255,255,255,.5)"; g.fillRect(22 + k * 28, 80 + r * 38, 3, 18);
+        }
+        g.fillStyle = "#27353b"; g.fillRect(22, 246, 90, 30); g.fillRect(130, 80, 25, 44);
+        g.fillStyle = "#8bd8ca"; g.fillRect(134, 87, 17, 12);
+      });
+      plane(0.90, 1.72, x, y0 + 1.0, z - 0.37, labelMat(tex, 0.30));
+    };
+    vending(x0 + 2.0, zN - 0.92, "#c94a3d", "饮料");
+    vending(x0 + 3.25, zN - 0.92, "#3e8c78", "零食");
+    vending(x0 + bayW * 4.65, zN - 0.92, "#3e739d", "自助");
+
+    // 快递柜、货架、纸箱与手推车。
+    const lockerX = x0 + bayW * 6.55;
+    box(3.25, 2.05, 0.68, lockerX, y0 + 1.03, zN - 0.72, matBlue, true);
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 7; k++) {
+      box(0.39, 0.42, 0.035, lockerX - 1.36 + k * 0.45, y0 + 0.33 + r * 0.48, zN - 1.075, (r + k) % 3 ? matWallLight : matTrim, false);
+      box(0.06, 0.025, 0.02, lockerX - 1.23 + k * 0.45, y0 + 0.34 + r * 0.48, zN - 1.10, matDarkSteel, false);
+    }
+    const parcelMat = new MeshStandardMaterial({ color: 0xb98a55, roughness: 0.96 });
+    for (let i = 0; i < 12; i++) {
+      const px = lockerX + 2.0 + (i % 3) * 0.48, pz = zN - 0.85 - (Math.floor(i / 3) % 2) * 0.48, ph = 0.28 + (i % 2) * 0.13;
+      box(0.42, ph, 0.40, px, y0 + ph / 2 + (i >= 6 ? 0.30 : 0), pz, parcelMat, true);
+      box(0.06, ph + 0.01, 0.405, px, y0 + ph / 2 + (i >= 6 ? 0.30 : 0), pz, matWallLight, false);
+    }
+    box(1.25, 0.10, 0.75, lockerX + 4.1, y0 + 0.28, zN - 1.15, matDarkSteel, true);
+    bar(lockerX + 3.55, y0 + 0.28, zN - 1.15, lockerX + 3.55, y0 + 1.15, zN - 1.15, 0.04, matSteel);
+    bar(lockerX + 3.55, y0 + 1.15, zN - 1.15, lockerX + 4.10, y0 + 1.15, zN - 1.15, 0.04, matSteel);
+    [[3.7, -0.86], [4.5, -0.86], [3.7, -1.44], [4.5, -1.44]].forEach(([dx, dz]) => {
+      const wh = cyl(0.12, 0.12, 0.08, lockerX + dx, y0 + 0.13, zN + dz, matFrame, 12); wh.rotation.x = Math.PI / 2;
+    });
+
+    // 立式广告牌。
+    const adBoard = (x, z, title, sub, color) => {
+      const tex = mkTex(220, 320, (g, w, h) => {
+        g.fillStyle = "#f6eedb"; g.fillRect(0, 0, w, h);
+        g.fillStyle = color; g.fillRect(0, 0, w, 82);
+        g.fillStyle = "#fff"; g.textAlign = "center"; g.font = '700 34px "Microsoft YaHei",sans-serif'; g.fillText(title, w / 2, 54);
+        g.fillStyle = "#3e4644"; g.font = '24px "Microsoft YaHei",sans-serif'; g.fillText(sub, w / 2, 130);
+        g.fillStyle = color; g.beginPath(); g.arc(w / 2, 215, 55, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#fff"; g.font = '700 34px "Microsoft YaHei",sans-serif'; g.fillText("欢迎", w / 2, 227);
+      });
+      const p = plane(0.92, 1.32, x, y0 + 0.85, z, labelMat(tex, 0.10)); p.rotation.y = Math.PI + 0.18;
+      bar(x - 0.42, y0, z + 0.18, x - 0.42, y0 + 1.52, z, 0.035, matDarkSteel);
+      bar(x + 0.42, y0, z + 0.18, x + 0.42, y0 + 1.52, z, 0.035, matDarkSteel);
+      bar(x - 0.42, y0, z + 0.18, x - 0.42, y0, z + 0.65, 0.035, matDarkSteel);
+      bar(x + 0.42, y0, z + 0.18, x + 0.42, y0, z + 0.65, 0.035, matDarkSteel);
+    };
+    adBoard(x0 + bayW * 1.6, zN - 1.55, "果茶", "第二杯半价", "#3b9470");
+    adBoard(x0 + bayW * 3.5, zN - 1.55, "打印", "资料 试卷 证件照", "#397fa4");
+    adBoard(x0 + bayW * 7.55, zN - 1.55, "烘焙", "新鲜出炉", "#a76538");
+
+    // 长椅、分类垃圾桶与绿植。
+    const bench = (x, z) => {
+      for (let i = 0; i < 4; i++) box(2.15, 0.09, 0.16, x, y0 + 0.48, z - 0.30 + i * 0.18, matWood, true);
+      for (let i = 0; i < 3; i++) box(2.15, 0.12, 0.10, x, y0 + 0.80 + i * 0.17, z + 0.28, matWood, true);
+      [-0.78, 0.78].forEach((dx) => {
+        bar(x + dx, y0, z - 0.18, x + dx, y0 + 0.48, z - 0.18, 0.045, matDarkSteel);
+        bar(x + dx, y0, z + 0.25, x + dx, y0 + 1.08, z + 0.25, 0.045, matDarkSteel);
+      });
+    };
+    bench(-153, S.zN + 1.25); bench(-129, S.zN + 1.25); bench(-106, S.zN + 1.25);
+    const bin = (x, z, mat) => {
+      box(0.52, 0.82, 0.52, x, y0 + 0.41, z, mat, true);
+      box(0.58, 0.10, 0.58, x, y0 + 0.86, z, matDarkSteel, true);
+      box(0.30, 0.10, 0.025, x, y0 + 0.64, z - 0.273, matFrame, false);
+    };
+    [[-158, matGreen], [-157.25, matBlue], [-124, matGreen], [-123.25, matRed], [-101.5, matGreen]].forEach(([x, m]) => bin(x, S.zN + 1.05, m));
+    const planter = (x, z) => {
+      box(1.15, 0.52, 1.15, x, y0 + 0.26, z, matWallLight, true);
+      box(0.95, 0.06, 0.95, x, y0 + 0.53, z, matSoil, false);
+      for (let k = 0; k < 7; k++) {
+        const a = k * 2.399, r = k ? 0.28 : 0;
+        const leaf = new Mesh(new SphereGeometry(0.30, 8, 6), matGreen);
+        leaf.scale.set(0.85, 1.35, 0.85); leaf.position.set(x + ox + Math.cos(a) * r, y0 + 0.78 + (k % 3) * 0.15, z + oz + Math.sin(a) * r);
+        leaf.castShadow = true; group.add(leaf);
+      }
+    };
+    planter(S.botW + 1.2, S.zN + 1.4); planter(S.botE - 1.2, S.zN + 1.4); planter(-136, S.zS - 1.3);
+
+    // 靠墙停放的自行车。
+    const bike = (x, z, color) => {
+      const m = new MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.35 });
+      [-0.52, 0.52].forEach((dx) => {
+        const wh = new Mesh(new TorusGeometry(0.34, 0.035, 6, 18), matFrame);
+        wh.position.set(x + ox + dx, y0 + 0.36, z + oz); group.add(wh);
+        for (let k = 0; k < 4; k++) {
+          const a = k * Math.PI / 4;
+          bar(x + dx - Math.cos(a) * 0.30, y0 + 0.36 - Math.sin(a) * 0.30, z, x + dx + Math.cos(a) * 0.30, y0 + 0.36 + Math.sin(a) * 0.30, z, 0.008, matSteel);
+        }
+      });
+      bar(x - 0.52, y0 + 0.36, z, x - 0.05, y0 + 0.90, z, 0.035, m);
+      bar(x - 0.52, y0 + 0.36, z, x + 0.22, y0 + 0.40, z, 0.035, m);
+      bar(x - 0.05, y0 + 0.90, z, x + 0.22, y0 + 0.40, z, 0.035, m);
+      bar(x - 0.05, y0 + 0.90, z, x + 0.52, y0 + 0.36, z, 0.035, m);
+      bar(x + 0.22, y0 + 0.40, z, x + 0.52, y0 + 0.36, z, 0.035, m);
+      bar(x + 0.40, y0 + 0.42, z, x + 0.35, y0 + 1.02, z, 0.03, matSteel);
+      bar(x + 0.20, y0 + 1.02, z, x + 0.55, y0 + 1.02, z, 0.025, matFrame);
+      box(0.32, 0.07, 0.16, x - 0.10, y0 + 0.98, z, matFrame, false);
+    };
+    bike(-170.2, S.zN + 1.15, 0x4b8b72); bike(-168.9, S.zN + 1.15, 0xd3a23f); bike(-167.6, S.zN + 1.15, 0x4c7e9d);
+
+    // 街内学生和行人，让下方空间有生活气息。
+    const person = (x, z, shirt, phase) => {
+      const skin = new MeshStandardMaterial({ color: 0xd9a47e, roughness: 0.85 });
+      const cloth = new MeshStandardMaterial({ color: shirt, roughness: 0.88 });
+      const body = new Mesh(new CapsuleGeometry(0.18, 0.55, 4, 8), cloth); body.position.set(x + ox, y0 + 1.02, z + oz); body.castShadow = true; group.add(body);
+      const head = new Mesh(new SphereGeometry(0.17, 10, 8), skin); head.position.set(x + ox, y0 + 1.62, z + oz); head.castShadow = true; group.add(head);
+      const hair = new Mesh(new SphereGeometry(0.175, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.52), matFrame); hair.position.set(x + ox, y0 + 1.67, z + oz); group.add(hair);
+      bar(x - 0.10, y0 + 0.10, z, x - 0.08, y0 + 0.69, z, 0.065, matFrame);
+      bar(x + 0.12, y0 + 0.10, z + phase * 0.08, x + 0.08, y0 + 0.69, z, 0.065, matFrame);
+      bar(x - 0.19, y0 + 0.78, z, x - 0.30, y0 + 1.25, z, 0.055, cloth);
+      bar(x + 0.19, y0 + 0.78, z, x + 0.29, y0 + 1.24, z + phase * 0.06, 0.055, cloth);
+    };
+    person(-160, -130.0, 0x557fa0, 1); person(-145.5, -128.8, 0xb96353, -1); person(-121, -132.0, 0x5c8c69, 1); person(-104, -129.5, 0xd1a54e, -1);
+
+    // 入口台阶旁的壁灯和街内夜间照明。
+    for (let x = S.botW + 2; x < S.botE; x += 9.6) {
+      box(0.44, 0.22, 0.16, x, y0 + 2.25, S.zN + 0.34, matWarm, false);
+      bar(x, y0 + 2.25, S.zN + 0.25, x, y0 + 2.25, S.zN + 0.55, 0.035, matDarkSteel);
+    }
+    scene.add(group);
+  }
+function buildLamps(model) {
     const pts = SITE.lamps.map(([x, z]) => [x + modelShift.x, z + modelShift.z]);
     if (!pts.length) return;
     const m4 = new Matrix4(), q = new Quaternion(), sc = new Vector3(), v3 = new Vector3();
@@ -38291,8 +38486,9 @@ float inCampus(vec2 p){
     }
   }
   function floorAt(x, z, footY) {
-    let f = GROUND_Y;
     const lx = x - modelShift.x, lz = z - modelShift.z;
+    const shopFloor = shopStreetFloor(lx, lz);
+    let f = shopFloor === null ? GROUND_Y : shopFloor;
     for (let i = 0; i < BLOCKS.length; i++) {
       const b = BLOCKS[i];
       if (lx > b[0] - 0.15 && lx < b[1] + 0.15 && lz > b[2] - 0.15 && lz < b[3] + 0.15 && b[4] <= footY + 0.6 && b[4] > f) f = b[4];
