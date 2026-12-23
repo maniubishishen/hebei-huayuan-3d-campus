@@ -36022,8 +36022,8 @@ varying vec3 vWPos; varying vec3 vWNrm; uniform float uNight; uniform vec3 uSkyR
     const matPillar = new MeshStandardMaterial({ color: 0xa65243, roughness: 0.9, metalness: 0 });
     const y0 = GROUND_Y;
     const segs = [
-      [-288.8, -139.2, -73.08, -139.2],
-      [-71.0, -277.6, -73.08, -139.2]
+      [-288.8, -139.2, -71.9, -139.2],
+      [-69.9, -277.6, -71.9, -139.2]
     ];
     const pillarPts = [];
     for (const [x1, z1, x2, z2] of segs) {
@@ -37246,7 +37246,7 @@ float inCampus(vec2 p){
     g.lineCap = 'round';
     g.lineJoin = 'round';
     // ===== 围墙（横向道路靠北一侧人行道 + 竖向道路东侧外沿）=====
-    const wallPts = [[-288.6, -139.2], [-73.08, -139.2], [-71.0, -277.6]];
+    const wallPts = [[-288.6, -139.2], [-71.9, -139.2], [-69.9, -277.6]];
     g.strokeStyle = 'rgba(8,12,16,.72)';
     g.lineWidth = lw(5.6);
     g.beginPath();
@@ -37257,12 +37257,12 @@ float inCampus(vec2 p){
     g.stroke();
     if (u > 0.5) {
       g.fillStyle = 'rgba(255,236,206,.98)';
-      for (let wx2 = -284; wx2 < -73.5; wx2 += 8.5) {
+      for (let wx2 = -284; wx2 < -72.2; wx2 += 8.5) {
         g.beginPath(); g.arc(mx(wx2), mz(-139.2), 1.65 * u, 0, 6.283); g.fill();
       }
       for (let wz2 = -273; wz2 < -140.0; wz2 += 8.5) {
         const t = (wz2 + 277.6) / (-139.2 + 277.6);
-        const wx2 = -71.0 + (-73.08 + 71.0) * t;
+        const wx2 = -69.9 + (-71.9 + 69.9) * t;
         g.beginPath(); g.arc(mx(wx2), mz(wz2), 1.65 * u, 0, 6.283); g.fill();
       }
     }
@@ -38073,8 +38073,8 @@ float inCampus(vec2 p){
     return f;
   }
   var WALL_COLLIDERS = [
-    [-74.3, -70.7, -278.0, -138.5],
-    [-289.0, -72.6, -139.55, -138.85]
+    [-72.4, -69.2, -278.0, -138.5],
+    [-289.0, -71.4, -139.55, -138.85]
   ];
   function blockedAt(x, z, footY) {
     const lx = x - modelShift.x, lz = z - modelShift.z, R = 0.42;
