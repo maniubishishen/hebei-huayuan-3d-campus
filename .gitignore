@@ -1,0 +1,7 @@
+# 开发过程产生的截图、旧版本备份与临时脚本
+work/
+.tmp-tool-results/
+assets/
+*.log
+.DS_Store
+Thumbs.db
