@@ -29,6 +29,32 @@
 
 移动端进入时会提示旋转至横屏游玩。
 
+## 新增/改造建筑：Blender 工作流
+
+从 2026-12-26 起，校园里新增或改造的建筑都在 **Blender** 里建模，再导出 glb 嵌入网页，不再直接在网页代码里堆几何体。
+
+以「综合楼」（两排教学楼之间的通道西段）为例：
+
+```
+blender/
+├── build_complex_hall.py   # 建模脚本：改参数、改结构只改这里
+├── complex_hall.blend      # 可直接在 Blender 打开继续改（保留分件，未合并）
+└── complex_hall.glb        # 导出给网页用的模型（含 col_* 碰撞盒）
+```
+
+重新生成（需要本机装有 Blender）：
+
+```bash
+blender -b -P blender/build_complex_hall.py -- ./blender/out --render
+```
+
+脚本会写出 `blender/out/complex_hall.blend` 与 `blender/out/complex_hall.glb`，加 `--render` 还会渲染两张预览图。
+
+嵌入网页：把 `complex_hall.glb` 转成 base64，替换 `hebei-huayuan-3d-campus.html` 里 `HALL_GLB_B64` 的值；
+`addComplexHall()` 会自动读取 glb 里所有 `col_*` 节点生成碰撞盒，并把整栋楼挂到校园模型上（导览 POI、大地图轮廓仍写在网页代码里）。
+
+坐标约定：校园本地坐标（x 东 / y 上 / z 南）在 Blender 里是 (x, -z, y)，导出 glb 时自动转回 Y-up。
+
 ## 本地运行
 
 直接用浏览器打开 `hebei-huayuan-3d-campus.html` 即可。首次加载需解码内嵌模型，耗时约数秒，请耐心等待加载遮罩消失。
