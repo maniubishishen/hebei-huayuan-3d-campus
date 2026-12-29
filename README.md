@@ -55,6 +55,27 @@ blender -b -P blender/build_complex_hall.py -- ./blender/out --render
 
 坐标约定：校园本地坐标（x 东 / y 上 / z 南）在 Blender 里是 (x, -z, y)，导出 glb 时自动转回 Y-up。
 
+### 2026-12-29 地标焕新包（对照两段航拍视频）
+
+`blender/build_landmarks_2026.py` 一个脚本建出 4 处地标，导出 `blender/campus_landmarks.glb`（1.4MB，含 11 个 `col_*` 碰撞盒）后以 `LANDMARKS_GLB_B64` 内嵌：
+
+| 节点前缀 | 还原内容 |
+| --- | --- |
+| `csm_*` | 综合实训中心（x 319.6–422.5, z 12.4–72.2）：白瓷砖格网立面、竖向条窗、底层架空方形门洞、门洞上方大玻璃幕墙、东端玻璃塔、屋顶设备 |
+| `cie_*` | 创新创业基地（x 329.5–426.1, z 111.1–178.1）：西侧可穿行巨型门框（带「创新创业基地」红字）、南北两翼、东端连接体与玻璃门厅、中央庭院绿化/旗杆/绿顶裙房 |
+| `dome2_*` | 气膜体育馆：3 条青蓝条带（按 base 膜面真实高度网格贴合）、东侧两层「体育部」附楼（红底黄字横幅 + 体育部门头）、红色围栏 |
+| `pav2_*` | 南湖心亭：六角红顶飞檐亭 + 三层白色圆台 + 5 处荷花形喷泉 |
+
+重新生成（Linux 可用 pip 安装的 `bpy`，Windows 直接用 Blender）：
+
+```bash
+/opt/python3.11/bin/python3.11 blender/build_landmarks_2026.py -- blender/out
+# 或：blender -b -P blender/build_landmarks_2026.py -- blender/out
+```
+
+网页侧 `addLandmarks2026(model)`：隐藏旧 `bldg_1457528065 / 1457528066` 全部部件、`dome_porch / dome_door`、`lake_pav_c / lake_pav_r`；
+从 `BLOCKS` 中移除这两栋旧楼的整块矩形碰撞，再由新 glb 的 `col_*` 生成碰撞盒（实训中心门洞、创业基地门框与庭院均可实际穿行）。
+
 ## 本地运行
 
 直接用浏览器打开 `hebei-huayuan-3d-campus.html` 即可。首次加载需解码内嵌模型，耗时约数秒，请耐心等待加载遮罩消失。
