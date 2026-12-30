@@ -1362,7 +1362,7 @@ def text_s(name, body, size, x, y, z, mat, extrude=0.03):
     ob.matrix_world = Matrix(((1, 0, 0, x), (0, 0, -1, -z), (0, 1, 0, y), (0, 0, 0, 1)))
     return ob
 
-ARX, ARZ, AR = 123.6, -245.0, 9.3
+ARX, ARZ, AR = 151.3, -246.2, 9.3
 ATOP = 21.2
 cone("admin_plinth", ARX, ARZ, GY, GY + 0.55, AR + 0.55, AR + 0.45, admWhite, 36)
 cone("admin_ground_glass", ARX, ARZ, GY + 0.55, 4.3, AR - 1.5, AR - 1.5, admGlass, 36)
@@ -1384,13 +1384,12 @@ cone("admin_roof_slab", ARX, ARZ, ATOP, ATOP + 0.14, AR + 0.35, AR + 0.35, admRo
 box("admin_roof_ph", ARX - 3.2, ARX + 4.4, ATOP + 0.14, ATOP + 2.0, ARZ - 2.6, ARZ + 3.0, roofBox)
 box("admin_roof_eq", ARX - 1.0, ARX + 1.8, ATOP + 0.14, ATOP + 1.1, ARZ - 5.8, ARZ - 3.8, roofBox)
 
-ACX0, ACX1, ACZ0, ACZ1 = 131.6, 135.4, -238.4, -235.2
+ACX0, ACX1, ACZ0, ACZ1 = 139.5, 143.3, -236.8, -233.4
 box("admin_name_col", ACX0, ACX1, GY, ATOP + 0.6, ACZ0, ACZ1, admWhite, pu=4.0, pv=4.0)
 for _i, _ch in enumerate("行政办公楼"):
     text_s("admin_txt_%d" % _i, _ch, 1.8, (ACX0 + ACX1) / 2.0, 17.4 - _i * 2.42, ACZ1 + 0.07, admBlack, extrude=0.05)
 
-AWX0, AWX1, AWZ0, AWZ1 = 135.2, 160.6, -251.2, -235.4
-AWX0 = 135.0
+AWX0, AWX1, AWZ0, AWZ1 = 114.3, 142.0, -251.2, -233.8
 box("admin_wing", AWX0, AWX1, GY, ATOP, AWZ0, AWZ1, admWhite, pu=5.0, pv=5.0)
 box("admin_wing_base", AWX0 - 0.08, AWX1 + 0.08, GY, GY + 0.7, AWZ0 - 0.08, AWZ1 + 0.08, admConcrete)
 box("admin_wing_roof", AWX0 - 0.25, AWX1 + 0.25, ATOP, ATOP + 0.35, AWZ0 - 0.25, AWZ1 + 0.25, admConcrete)
@@ -1410,8 +1409,8 @@ for _r in range(5):
     _yc = GY + 3.2 + _r * 3.62
     for _c in range(4):
         _zc = AWZ0 + 3.4 + _c * 3.4
-        box("admin_win_e_%d_%d" % (_r, _c), AWX1 - 0.02, AWX1 + 0.12, _yc, _yc + 2.0, _zc - 0.8, _zc + 0.8, admWin)
-lx0, lx1, lz = 102.0, 111.5, -232.2
+        box("admin_win_w_%d_%d" % (_r, _c), AWX0 - 0.12, AWX0 + 0.02, _yc, _yc + 2.0, _zc - 0.8, _zc + 0.8, admWin)
+lx0, lx1, lz = 103.0, 113.0, -232.2
 box("admin_led_screen", lx0, lx1, 0.1, 5.3, lz - 0.25, lz - 0.05, admBlack)
 box("admin_led_frame_t", lx0 - 0.25, lx1 + 0.25, 5.3, 5.6, lz - 0.3, lz, admWhite)
 box("admin_led_frame_b", lx0 - 0.25, lx1 + 0.25, -0.2, 0.1, lz - 0.3, lz, admWhite)
@@ -1433,7 +1432,7 @@ wgSoffit = make_mat("lm_wg_soffit", 0x8f9493, rough=0.9)
 wgWin = make_mat("lm_wg_win", 0x2f4a63, rough=0.2, metal=0.4)
 wgAC = make_mat("lm_wg_ac", 0xeeeeea, rough=0.6)
 
-WGX0, WGX1, WGZ0, WGZ1 = 306.0, 334.0, -136.6, -107.4
+WGX0, WGX1, WGZ0, WGZ1 = 258.2, 287.2, -136.6, -107.4
 WGY0, WGY1 = 7.9, 21.6
 box("wg_body", WGX0, WGX1, WGY0, WGY1, WGZ0, WGZ1, admWhite, pu=3.2, pv=3.2)
 box("wg_body_band_b", WGX0 - 0.06, WGX1 + 0.06, WGY0 - 0.55, WGY0 + 0.02, WGZ0 - 0.06, WGZ1 + 0.06, wgConcrete)
