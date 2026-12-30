@@ -533,17 +533,20 @@ col("col_csm_left", CX0, OP_X0, CZ0, CZ1, CTOP + 1.2)
 col("col_csm_right", OP_X1, CX1, CZ0, CZ1, CTOP + 1.2)
 col("col_csm_back", OP_X0, OP_X1, CZ0, OP_BACK, CTOP + 1.2)
 
-# ---- 北门校名石牌（图3 位置）：底模 plaza_sign 石牌 x210..219 / z251..251.6 / y-1.6..0.4
-#      用户 2026-12-30：把第二张图的手写校名做成红字白底贴图，贴到图3 字的位置 ----
+# ---- 北门校名石牌（用户 2026-12-30 第二轮：图一位置两面都要改成图二那样的手写红字校名牌，一模一样）----
 _sgn_path = os.path.join(TEX_DIR, "lm_school_sign.png")
 if not os.path.exists(_sgn_path):
     _sgn_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "textures", "lm_school_sign.png")
 SIGN_IMG = bpy.data.images.load(_sgn_path)
 signMat = make_mat("lm_school_sign", 0xffffff, rough=0.55, img=SIGN_IMG)
-box("gate_sign_board", 210.0, 219.0, -1.58, 0.40, 250.86, 251.0, white)
-_gz = 250.80
-_gv = [(219.02, -1.54, _gz), (209.98, -1.54, _gz), (209.98, 0.36, _gz), (219.02, 0.36, _gz)]
-mesh_obj("gate_school_sign", _gv, [(0, 1, 2, 3)], signMat, uvs=[[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]])
+signBoardMat = make_mat("lm_sign_board", 0xd2bcb3, rough=0.78)
+box("gate_sign_board", 210.0, 219.0, -1.58, 0.40, 250.82, 251.18, signBoardMat)
+# 北面（朝校外街道）：观察者面朝南，左手=东 → u=0 在 x=219
+_gvn = [(219.04, -1.56, 250.80), (209.96, -1.56, 250.80), (209.96, 0.38, 250.80), (219.04, 0.38, 250.80)]
+mesh_obj("gate_school_sign", _gvn, [(0, 1, 2, 3)], signMat, uvs=[[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]])
+# 南面（朝礼仪广场/校内）：观察者面朝北，左手=西 → u=0 在 x=210
+_gvs = [(210.0, -1.56, 251.20), (219.0, -1.56, 251.20), (219.0, 0.38, 251.20), (210.0, 0.38, 251.20)]
+mesh_obj("gate_school_sign_s", _gvs, [(0, 1, 2, 3)], signMat, uvs=[[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]])
 
 # ============================================================
 # 2. 创新创业基地  x[329.5,426.1] z[111.1,178.1] top 22.6
@@ -953,7 +956,7 @@ def _round_rect(x0, x1, z0, z1, r, n=7):
             a = a0 + (math.pi / 2) * i / n
             pts.append((cx + r * math.cos(a), cz + r * math.sin(a)))
     return pts
-poly_face_up("lake2_park_lawn", _round_rect(127.5, 311.0, 121.0, 217.0, 14.0), -1.52, lakeGrass)
+poly_face_up("lake2_park_lawn", _round_rect(126.2, 312.2, 110.0, 217.6, 15.0), -1.52, lakeGrass)
 
 flowerOrange = make_mat("lm_flower_o", 0xd9742a, rough=0.85)
 flowerYellow = make_mat("lm_flower_y", 0xe6b93a, rough=0.85)
@@ -998,41 +1001,42 @@ _tree_mesh("lake2_trees_b", [t for i, t in enumerate(_tr) if i % 2 == 1], lakeTr
 # ---- 东北岸木平台（图7 右上的棕色观景平台）----
 box("lake2_deck", 272.6, 281.2, -1.36, -1.26, 141.5, 155.0, bridgeWood)
 
-# ---- 圆形湖心岛（位置/大小按图7：岛心 220.0,156.1，半径 12.4×14.1m）----
+# ---- 圆形湖心岛（v6：用户要求岛改小至少一倍：半径 12.4×14.1 → 6.0×6.8；六角亭等比缩到 0.52 倍）----
 IXC, IZC = 220.0, 156.1
-IRX, IRZ = 12.4, 14.1
-ellipse_block("lake2_island_rim", IXC, IZC, IRX + 1.1, IRZ + 1.1, IRX + 0.6, IRZ + 0.6, -1.58, -1.30, lakeStone, 48)
-ellipse_block("lake2_island_mound", IXC, IZC, IRX - 0.6, IRZ - 0.6, IRX - 2.6, IRZ - 2.6, -1.30, -0.86, lakeGrass, 48)
-ellipse_block("lake2_island_top", IXC, IZC, IRX - 2.6, IRZ - 2.6, IRX - 2.9, IRZ - 2.9, -0.86, -0.82, lakeGrass, 48)
-for _i, (_dx, _dz, _rr) in enumerate([(-8.6, -4.4, 1.15), (8.4, -5.2, 1.1), (-8.2, 5.6, 1.05), (8.0, 6.2, 1.1)]):
+IRX, IRZ = 6.0, 6.8
+ellipse_block("lake2_island_rim", IXC, IZC, IRX + 0.60, IRZ + 0.60, IRX + 0.32, IRZ + 0.32, -1.58, -1.30, lakeStone, 48)
+ellipse_block("lake2_island_mound", IXC, IZC, IRX - 0.30, IRZ - 0.30, IRX - 1.30, IRZ - 1.30, -1.30, -0.86, lakeGrass, 48)
+ellipse_block("lake2_island_top", IXC, IZC, IRX - 1.30, IRZ - 1.30, IRX - 1.45, IRZ - 1.45, -0.86, -0.82, lakeGrass, 48)
+for _i, (_dx, _dz, _rr) in enumerate([(-4.1, -2.1, 0.60), (4.0, -2.5, 0.58), (-3.9, 2.7, 0.56), (3.8, 3.0, 0.58)]):
     sphere("lake2_bush_%d" % _i, IXC + _dx, IZC + _dz, -0.82 + _rr * 0.55, _rr, shrubMat, 8, 5)
-# 参考图里岛南端有灰色栈桥接南岸半岛
-bridge("lake2_bridge_s", (IXC - 0.4, IZC + IRZ - 0.4), (218.6, 178.2), 2.6, -1.02, 0.22, bridgeGrey, 0.55, 4)
+# 岛南端灰色栈桥接南岸半岛
+bridge("lake2_bridge_s", (IXC - 0.1, IZC + IRZ - 0.3), (219.0, 178.2), 1.8, -1.02, 0.22, bridgeGrey, 0.55, 5)
 
-# ---- 湖心岛中央的六角亭（v4 按用户要求加回） ----
+# ---- 湖心岛中央的六角亭（等比缩放 0.52） ----
 pavRed = make_mat("lm_pav_red", 0x9c2a1e, rough=0.55, metal=0.05)
 pavRoof = make_mat("lm_pav_roof", 0x3d5450, rough=0.55, metal=0.12)
 pavTrim = make_mat("lm_pav_trim", 0xd9cdb2, rough=0.7)
 PYY = -0.84
-cone("lake2_pav_base1", IXC, IZC, PYY, PYY + 0.34, 4.6, 4.6, lakeStone, 6)
-cone("lake2_pav_base2", IXC, IZC, PYY + 0.34, PYY + 0.54, 4.0, 4.0, lakeStone, 6)
+PS = 0.52
+cone("lake2_pav_base1", IXC, IZC, PYY, PYY + 0.34 * PS, 4.6 * PS, 4.6 * PS, lakeStone, 6)
+cone("lake2_pav_base2", IXC, IZC, PYY + 0.34 * PS, PYY + 0.54 * PS, 4.0 * PS, 4.0 * PS, lakeStone, 6)
 _pav_cols = []
-_pav_r = 3.15
+_pav_r = 3.15 * PS
 for k in range(6):
     a = math.pi / 6 + k * math.pi / 3
     _pav_cols.append((IXC + _pav_r * math.cos(a), IZC + _pav_r * math.sin(a)))
-cyls("lake2_pav_cols", [(x, z, PYY + 0.54, PYY + 3.72, 0.18) for (x, z) in _pav_cols], pavRed, 10)
+cyls("lake2_pav_cols", [(x, z, PYY + 0.54 * PS, PYY + 3.72 * PS, 0.18 * PS) for (x, z) in _pav_cols], pavRed, 10)
 for k in range(6):
     pa = _pav_cols[k]; pb = _pav_cols[(k + 1) % 6]
-    beam("lake2_pav_ring_%d" % k, pa[0], pa[1], pb[0], pb[1], PYY + 3.62, 0.30, 0.24, pavRed)
-    beam("lake2_pav_rail_%d" % k, pa[0], pa[1], pb[0], pb[1], PYY + 1.25, 0.10, 0.12, pavRed)
-    beam("lake2_pav_rail2_%d" % k, pa[0], pa[1], pb[0], pb[1], PYY + 0.72, 0.08, 0.10, pavRed)
+    beam("lake2_pav_ring_%d" % k, pa[0], pa[1], pb[0], pb[1], PYY + 3.62 * PS, 0.30 * PS, 0.24 * PS, pavRed)
+    beam("lake2_pav_rail_%d" % k, pa[0], pa[1], pb[0], pb[1], PYY + 1.25 * PS, 0.10 * PS, 0.12 * PS, pavRed)
+    beam("lake2_pav_rail2_%d" % k, pa[0], pa[1], pb[0], pb[1], PYY + 0.72 * PS, 0.08 * PS, 0.10 * PS, pavRed)
 # 两层攒尖六角屋顶（深青灰）+ 宝顶
-cone("lake2_pav_eave", IXC, IZC, PYY + 3.78, PYY + 4.28, 5.35, 3.15, pavRoof, 6)
-cone("lake2_pav_eave_trim", IXC, IZC, PYY + 3.72, PYY + 3.82, 5.45, 5.42, pavTrim, 6)
-cone("lake2_pav_roof", IXC, IZC, PYY + 4.28, PYY + 6.15, 3.35, 0.22, pavRoof, 6)
-sphere("lake2_pav_finial", IXC, IZC, PYY + 6.32, 0.34, pavTrim, 10, 7)
-cyls("lake2_pav_spire", [(IXC, IZC, PYY + 6.15, PYY + 6.9, 0.07)], pavTrim, 8)
+cone("lake2_pav_eave", IXC, IZC, PYY + 3.78 * PS, PYY + 4.28 * PS, 5.35 * PS, 3.15 * PS, pavRoof, 6)
+cone("lake2_pav_eave_trim", IXC, IZC, PYY + 3.72 * PS, PYY + 3.82 * PS, 5.45 * PS, 5.42 * PS, pavTrim, 6)
+cone("lake2_pav_roof", IXC, IZC, PYY + 4.28 * PS, PYY + 6.15 * PS, 3.35 * PS, 0.22 * PS, pavRoof, 6)
+sphere("lake2_pav_finial", IXC, IZC, PYY + 6.32 * PS, 0.34 * PS, pavTrim, 10, 7)
+cyls("lake2_pav_spire", [(IXC, IZC, PYY + 6.15 * PS, PYY + 6.9 * PS, 0.07 * PS)], pavTrim, 8)
 
 # 荷花形喷泉（6 处，均位于水面内）
 def flower(name, cx, cz, scale=1.0, n=8, y=-1.40):
