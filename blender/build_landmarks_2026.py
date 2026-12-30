@@ -1438,48 +1438,26 @@ col("col_admin_wing", AWX0, AWX1, AWZ0, AWZ1, ATOP + 0.4)
 col("col_admin_led", lx0 - 0.25, lx1 + 0.25, lz - 0.3, lz, 5.6)
 
 # ============================================================
-# v8 教学楼A ↔ 化工医药实训楼 之间架空连廊门洞（按用户实拍图二）
+# v11 教学楼B 东段挖穿门洞（底模已在 Blender 布尔挖空）的白色瓷砖门框 + 洞内衬面 + 碰撞
+# 洞：x 161.2..171.2，z_campus -108.3..-74.3，净高约 10m，南北向道路 x≈166 穿楼而过
 # ============================================================
 wgConcrete = make_mat("lm_wg_concrete", 0xb4b8b6, rough=0.88)
-wgSoffit = make_mat("lm_wg_soffit", 0x8f9493, rough=0.9)
-wgWin = make_mat("lm_wg_win", 0x2f4a63, rough=0.2, metal=0.4)
-wgAC = make_mat("lm_wg_ac", 0xeeeeea, rough=0.6)
-
-WGX0, WGX1, WGZ0, WGZ1 = 258.0, 273.0, -126.4, -107.6
-WGY0, WGY1 = 7.9, 21.6
-box("wg_body", WGX0, WGX1, WGY0, WGY1, WGZ0, WGZ1, admWhite, pu=3.2, pv=3.2)
-box("wg_body_band_b", WGX0 - 0.06, WGX1 + 0.06, WGY0 - 0.55, WGY0 + 0.02, WGZ0 - 0.06, WGZ1 + 0.06, wgConcrete)
-box("wg_body_roof", WGX0 - 0.3, WGX1 + 0.3, WGY1, WGY1 + 0.42, WGZ0 - 0.3, WGZ1 + 0.3, wgConcrete)
-box("wg_body_roof_eq", WGX0 + 6.0, WGX0 + 13.5, WGY1 + 0.42, WGY1 + 1.7, WGZ0 + 7.0, WGZ0 + 14.0, roofBox)
-box("wg_soffit", WGX0 - 0.04, WGX1 + 0.04, WGY0 - 0.42, WGY0 - 0.02, WGZ0 + 0.02, WGZ1 - 0.02, wgSoffit)
-_wgp = [(WGX0 + 1.0, WGX0 + 3.1, WGZ0 + 1.2, WGZ0 + 3.2), (WGX1 - 3.1, WGX1 - 1.0, WGZ0 + 1.2, WGZ0 + 3.2),
-        (WGX0 + 1.0, WGX0 + 3.1, WGZ1 - 3.2, WGZ1 - 1.2), (WGX1 - 3.1, WGX1 - 1.0, WGZ1 - 3.2, WGZ1 - 1.2)]
-for _i, (_a, _b, _c, _d) in enumerate(_wgp):
-    box("wg_pier_%d" % _i, _a, _b, GY, WGY0 - 0.4, _c, _d, wgConcrete, pu=2.4, pv=2.4)
-    box("wg_pier_cap_%d" % _i, _a - 0.18, _b + 0.18, WGY0 - 0.85, WGY0 - 0.4, _c - 0.18, _d + 0.18, wgConcrete)
-    box("wg_pier_base_%d" % _i, _a - 0.12, _b + 0.12, GY, GY + 0.5, _c - 0.12, _d + 0.12, wgConcrete)
-for _face, _fx in (("w", WGX0 - 0.02), ("e", WGX1 - 0.1)):
-    for _r in range(3):
-        _yc = WGY0 + 1.05 + _r * 4.35
-        for _c in range(5):
-            _zc = WGZ0 + 4.0 + _c * 5.35
-            box("wg_win_%s_%d_%d" % (_face, _r, _c), _fx, _fx + 0.12, _yc, _yc + 2.45, _zc - 1.05, _zc + 1.05, wgWin)
-            box("wg_wsill_%s_%d_%d" % (_face, _r, _c), _fx, _fx + 0.26, _yc - 0.14, _yc, _zc - 1.15, _zc + 1.15, admWhite)
-        if _r < 2:
-            for _cc in (0, 2, 4):
-                _zc = WGZ0 + 4.0 + _cc * 5.35 + 1.75
-                if _face == "w":
-                    box("wg_ac_w_%d_%d" % (_r, _cc), _fx - 0.42, _fx, _yc - 0.35, _yc + 0.4, _zc - 0.48, _zc + 0.48, wgAC)
-                else:
-                    box("wg_ac_e_%d_%d" % (_r, _cc), _fx + 0.02, _fx + 0.44, _yc - 0.35, _yc + 0.4, _zc - 0.48, _zc + 0.48, wgAC)
-for _face, _fz in (("s", WGZ1 - 0.1), ("n", WGZ0 - 0.02)):
-    for _r in range(3):
-        _yc = WGY0 + 1.05 + _r * 4.35
-        for _c in range(6):
-            _xc = WGX0 + 3.2 + _c * 4.6
-            box("wg_win_%s_%d_%d" % (_face, _r, _c), _xc - 0.95, _xc + 0.95, _yc, _yc + 2.3, _fz, _fz + 0.12, wgWin)
-for _i, (_a, _b, _c, _d) in enumerate(_wgp):
-    col("col_wg_pier_%d" % _i, _a - 0.12, _b + 0.12, _c - 0.12, _d + 0.12, WGY0)
+TX0, TX1, TZ0, TZ1, TTOP = 161.2, 171.2, -108.3, -74.3, 8.6
+ly = GY
+# 洞内壁衬面（左/右/顶）
+box("wg_lining_l", TX0, TX0 + 0.22, ly, TTOP + 0.16, TZ0 - 0.05, TZ1 + 0.05, admWhite, pu=2.4, pv=2.4)
+box("wg_lining_r", TX1 - 0.22, TX1, ly, TTOP + 0.16, TZ0 - 0.05, TZ1 + 0.05, admWhite, pu=2.4, pv=2.4)
+box("wg_lining_top", TX0, TX1, TTOP, TTOP + 0.22, TZ0 - 0.05, TZ1 + 0.05, admWhite, pu=2.4, pv=2.4)
+# 南北洞口白色瓷砖门框（方柱 + 过梁，略凸出底模外墙）
+for _sd, (_za, _zb) in (("n", (TZ0 - 1.8, TZ0 - 0.02)), ("s", (TZ1 + 0.02, TZ1 + 1.8))):
+    for _px in (TX0 - 0.55, TX1 - 0.45):
+        box("wg_frame_%s_%s" % (_sd, "l" if _px < 165 else "r"), _px, _px + 1.0, GY, TTOP + 0.1, _za, _zb, admWhite, pu=2.2, pv=2.2)
+        box("wg_frame_base_%s_%s" % (_sd, "l" if _px < 165 else "r"), _px - 0.12, _px + 1.12, GY, GY + 0.55, _za - 0.1, _zb + 0.1, wgConcrete)
+    box("wg_frame_top_%s" % _sd, TX0 - 0.75, TX1 + 0.65, TTOP + 0.1, TTOP + 2.0, _za, _zb, admWhite, pu=2.2, pv=2.2)
+    box("wg_frame_cap_%s" % _sd, TX0 - 0.95, TX1 + 0.85, TTOP + 2.0, TTOP + 2.28, _za - 0.12, _zb + 0.12, wgConcrete)
+# 碰撞：门洞两侧墙 + 南北门框柱垛
+col("col_wg_l", TX0 - 0.2, TX0 + 0.28, TZ0 - 1.9, TZ1 + 1.9, TTOP + 0.2)
+col("col_wg_r", TX1 - 0.28, TX1 + 0.2, TZ0 - 1.9, TZ1 + 1.9, TTOP + 0.2)
 
 # ================= 打包贴图、保存、导出 =================
 blend_path = os.path.join(OUT_DIR, "campus_landmarks.blend")
