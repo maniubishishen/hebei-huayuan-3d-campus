@@ -176,3 +176,7 @@ python3 -m http.server 8000
 - 按用户"把这块挖穿"：用 Blender 布尔运算在底模 `bldg_teach_b`（含 `det_teach_b`/`sill_teach_b`/`plinth_teach_b`/`pil_teach_b_3/5`）沿道路 x≈166 挖出南北向贯通门洞（x 161.2..171.2，z -108.3..-74.3，净高约 10m），重建底模 glb 并替换 HTML 内 `EMBEDDED_GLB_B64`；道路从教学楼B楼体下方穿过直通南侧。
 - 门洞加白色瓷砖门框（南北洞口方柱+过梁）、洞内左/右/顶白色衬面与 `col_wg_l/r` 碰撞；上一版图书馆↔教学楼A之间的连廊已全部删除。
 - 底模源文件备份 `work/base_campus.glb`（原始），挖洞版 `work/base_cut.glb`，脚本 `work/r3/cut_base.py`。
+
+## v12（2026-12-30 教学楼A同样挖穿）
+- 在底模 `bldg_teach_a`（含 `det_teach_a`/`sill_teach_a`/`plinth_teach_a`/`pil_teach_a_0/5`）沿 x≈262 道路同样布尔挖穿：门洞 x 258.05..268.05，z -107.4..-76.2，净高约 10m；`cut_base.py` 一次同时挖 B/A 两处，重新导出底模并替换 `EMBEDDED_GLB_B64`。
+- 门洞加白色瓷砖门框、洞内衬面与 `col_wg2_l/r` 碰撞；`TUNNELS` 列表统一生成。

@@ -1438,26 +1438,27 @@ col("col_admin_wing", AWX0, AWX1, AWZ0, AWZ1, ATOP + 0.4)
 col("col_admin_led", lx0 - 0.25, lx1 + 0.25, lz - 0.3, lz, 5.6)
 
 # ============================================================
-# v11 教学楼B 东段挖穿门洞（底模已在 Blender 布尔挖空）的白色瓷砖门框 + 洞内衬面 + 碰撞
-# 洞：x 161.2..171.2，z_campus -108.3..-74.3，净高约 10m，南北向道路 x≈166 穿楼而过
+# v11/v12 教学楼B、教学楼A 挖穿门洞（底模已 Blender 布尔挖空）的白色瓷砖门框 + 洞内衬面 + 碰撞
 # ============================================================
 wgConcrete = make_mat("lm_wg_concrete", 0xb4b8b6, rough=0.88)
-TX0, TX1, TZ0, TZ1, TTOP = 161.2, 171.2, -108.3, -74.3, 8.6
-ly = GY
-# 洞内壁衬面（左/右/顶）
-box("wg_lining_l", TX0, TX0 + 0.22, ly, TTOP + 0.16, TZ0 - 0.05, TZ1 + 0.05, admWhite, pu=2.4, pv=2.4)
-box("wg_lining_r", TX1 - 0.22, TX1, ly, TTOP + 0.16, TZ0 - 0.05, TZ1 + 0.05, admWhite, pu=2.4, pv=2.4)
-box("wg_lining_top", TX0, TX1, TTOP, TTOP + 0.22, TZ0 - 0.05, TZ1 + 0.05, admWhite, pu=2.4, pv=2.4)
-# 南北洞口白色瓷砖门框（方柱 + 过梁，略凸出底模外墙）
-for _sd, (_za, _zb) in (("n", (TZ0 - 1.8, TZ0 - 0.02)), ("s", (TZ1 + 0.02, TZ1 + 1.8))):
-    for _px in (TX0 - 0.55, TX1 - 0.45):
-        box("wg_frame_%s_%s" % (_sd, "l" if _px < 165 else "r"), _px, _px + 1.0, GY, TTOP + 0.1, _za, _zb, admWhite, pu=2.2, pv=2.2)
-        box("wg_frame_base_%s_%s" % (_sd, "l" if _px < 165 else "r"), _px - 0.12, _px + 1.12, GY, GY + 0.55, _za - 0.1, _zb + 0.1, wgConcrete)
-    box("wg_frame_top_%s" % _sd, TX0 - 0.75, TX1 + 0.65, TTOP + 0.1, TTOP + 2.0, _za, _zb, admWhite, pu=2.2, pv=2.2)
-    box("wg_frame_cap_%s" % _sd, TX0 - 0.95, TX1 + 0.85, TTOP + 2.0, TTOP + 2.28, _za - 0.12, _zb + 0.12, wgConcrete)
-# 碰撞：门洞两侧墙 + 南北门框柱垛
-col("col_wg_l", TX0 - 0.2, TX0 + 0.28, TZ0 - 1.9, TZ1 + 1.9, TTOP + 0.2)
-col("col_wg_r", TX1 - 0.28, TX1 + 0.2, TZ0 - 1.9, TZ1 + 1.9, TTOP + 0.2)
+TUNNELS = [
+    ("wg", 161.2, 171.2, -108.3, -74.3),      # 教学楼B 东段：道路 x≈166 穿楼
+    ("wg2", 258.05, 268.05, -107.4, -76.2),   # 教学楼A 西段：道路 x≈262 穿楼
+]
+for _pre, TX0, TX1, TZ0, TZ1 in TUNNELS:
+    TTOP = 8.6; ly = GY
+    box(_pre + "_lining_l", TX0, TX0 + 0.22, ly, TTOP + 0.16, TZ0 - 0.05, TZ1 + 0.05, admWhite, pu=2.4, pv=2.4)
+    box(_pre + "_lining_r", TX1 - 0.22, TX1, ly, TTOP + 0.16, TZ0 - 0.05, TZ1 + 0.05, admWhite, pu=2.4, pv=2.4)
+    box(_pre + "_lining_top", TX0, TX1, TTOP, TTOP + 0.22, TZ0 - 0.05, TZ1 + 0.05, admWhite, pu=2.4, pv=2.4)
+    for _sd, (_za, _zb) in (("n", (TZ0 - 1.8, TZ0 - 0.02)), ("s", (TZ1 + 0.02, TZ1 + 1.8))):
+        for _px in (TX0 - 0.55, TX1 - 0.45):
+            _lr = "l" if _px < (TX0 + TX1) / 2.0 else "r"
+            box("%s_frame_%s_%s" % (_pre, _sd, _lr), _px, _px + 1.0, GY, TTOP + 0.1, _za, _zb, admWhite, pu=2.2, pv=2.2)
+            box("%s_frame_base_%s_%s" % (_pre, _sd, _lr), _px - 0.12, _px + 1.12, GY, GY + 0.55, _za - 0.1, _zb + 0.1, wgConcrete)
+        box("%s_frame_top_%s" % (_pre, _sd), TX0 - 0.75, TX1 + 0.65, TTOP + 0.1, TTOP + 2.0, _za, _zb, admWhite, pu=2.2, pv=2.2)
+        box("%s_frame_cap_%s" % (_pre, _sd), TX0 - 0.95, TX1 + 0.85, TTOP + 2.0, TTOP + 2.28, _za - 0.12, _zb + 0.12, wgConcrete)
+    col("col_%s_l" % _pre, TX0 - 0.2, TX0 + 0.28, TZ0 - 1.9, TZ1 + 1.9, TTOP + 0.2)
+    col("col_%s_r" % _pre, TX1 - 0.28, TX1 + 0.2, TZ0 - 1.9, TZ1 + 1.9, TTOP + 0.2)
 
 # ================= 打包贴图、保存、导出 =================
 blend_path = os.path.join(OUT_DIR, "campus_landmarks.blend")
