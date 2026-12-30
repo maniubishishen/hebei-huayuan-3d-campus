@@ -1410,6 +1410,19 @@ for _r in range(5):
     for _c in range(4):
         _zc = AWZ0 + 3.4 + _c * 3.4
         box("admin_win_w_%d_%d" % (_r, _c), AWX0 - 0.12, AWX0 + 0.02, _yc, _yc + 2.0, _zc - 0.8, _zc + 0.8, admWin)
+# 北立面窗格（6 层 × 10 列）
+for _r in range(6):
+    _yc = GY + 2.1 + _r * 3.62
+    for _c in range(10):
+        _xc = AWX0 + 2.0 + _c * 2.42
+        box("admin_win_n_%d_%d" % (_r, _c), _xc - 0.72, _xc + 0.72, _yc, _yc + 2.15, AWZ0 - 0.12, AWZ0 + 0.02, admWin)
+        box("admin_sill_n_%d_%d" % (_r, _c), _xc - 0.82, _xc + 0.82, _yc - 0.16, _yc, AWZ0 - 0.22, AWZ0, admWhite)
+# 东立面窗格（6 层 × 4 列）
+for _r in range(6):
+    _yc = GY + 2.1 + _r * 3.62
+    for _c in range(4):
+        _zc = AWZ1 - 2.8 - _c * 4.0
+        box("admin_win_e_%d_%d" % (_r, _c), AWX1 - 0.02, AWX1 + 0.12, _yc, _yc + 2.15, _zc - 0.85, _zc + 0.85, admWin)
 lx0, lx1, lz = 103.0, 113.0, -232.2
 box("admin_led_screen", lx0, lx1, 0.1, 5.3, lz - 0.25, lz - 0.05, admBlack)
 box("admin_led_frame_t", lx0 - 0.25, lx1 + 0.25, 5.3, 5.6, lz - 0.3, lz, admWhite)
@@ -1432,7 +1445,7 @@ wgSoffit = make_mat("lm_wg_soffit", 0x8f9493, rough=0.9)
 wgWin = make_mat("lm_wg_win", 0x2f4a63, rough=0.2, metal=0.4)
 wgAC = make_mat("lm_wg_ac", 0xeeeeea, rough=0.6)
 
-WGX0, WGX1, WGZ0, WGZ1 = 258.2, 287.2, -136.6, -107.4
+WGX0, WGX1, WGZ0, WGZ1 = 258.0, 273.0, -126.4, -107.6
 WGY0, WGY1 = 7.9, 21.6
 box("wg_body", WGX0, WGX1, WGY0, WGY1, WGZ0, WGZ1, admWhite, pu=3.2, pv=3.2)
 box("wg_body_band_b", WGX0 - 0.06, WGX1 + 0.06, WGY0 - 0.55, WGY0 + 0.02, WGZ0 - 0.06, WGZ1 + 0.06, wgConcrete)
