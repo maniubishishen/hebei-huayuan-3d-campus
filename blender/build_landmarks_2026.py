@@ -533,20 +533,7 @@ col("col_csm_left", CX0, OP_X0, CZ0, CZ1, CTOP + 1.2)
 col("col_csm_right", OP_X1, CX1, CZ0, CZ1, CTOP + 1.2)
 col("col_csm_back", OP_X0, OP_X1, CZ0, OP_BACK, CTOP + 1.2)
 
-# ---- 北门校名石牌（用户 2026-12-30 第二轮：图一位置两面都要改成图二那样的手写红字校名牌，一模一样）----
-_sgn_path = os.path.join(TEX_DIR, "lm_school_sign.png")
-if not os.path.exists(_sgn_path):
-    _sgn_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "textures", "lm_school_sign.png")
-SIGN_IMG = bpy.data.images.load(_sgn_path)
-signMat = make_mat("lm_school_sign", 0xffffff, rough=0.55, img=SIGN_IMG)
-signBoardMat = make_mat("lm_sign_board", 0xd2bcb3, rough=0.78)
-box("gate_sign_board", 210.0, 219.0, -1.58, 0.40, 250.82, 251.18, signBoardMat)
-# 北面（朝校外街道）：观察者面朝南，左手=东 → u=0 在 x=219
-_gvn = [(219.04, -1.56, 250.80), (209.96, -1.56, 250.80), (209.96, 0.38, 250.80), (219.04, 0.38, 250.80)]
-mesh_obj("gate_school_sign", _gvn, [(0, 1, 2, 3)], signMat, uvs=[[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]])
-# 南面（朝礼仪广场/校内）：观察者面朝北，左手=西 → u=0 在 x=210
-_gvs = [(210.0, -1.56, 251.20), (219.0, -1.56, 251.20), (219.0, 0.38, 251.20), (210.0, 0.38, 251.20)]
-mesh_obj("gate_school_sign_s", _gvs, [(0, 1, 2, 3)], signMat, uvs=[[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]])
+# ---- 北门校名墙：改由网页端 addGateName() 用图二贴图覆盖（底模 gate_n_wall 正面），此处不再放板 ----
 
 # ============================================================
 # 2. 创新创业基地  x[329.5,426.1] z[111.1,178.1] top 22.6
