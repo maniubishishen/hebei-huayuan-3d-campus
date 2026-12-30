@@ -943,7 +943,7 @@ def _round_rect(x0, x1, z0, z1, r, n=7):
             a = a0 + (math.pi / 2) * i / n
             pts.append((cx + r * math.cos(a), cz + r * math.sin(a)))
     return pts
-poly_face_up("lake2_park_lawn", _round_rect(126.2, 312.2, 110.0, 217.6, 15.0), -1.52, lakeGrass)
+poly_face_up("lake2_park_lawn", _round_rect(126.2, 312.2, 110.0, 288.2, 15.0), -1.52, lakeGrass)
 
 flowerOrange = make_mat("lm_flower_o", 0xd9742a, rough=0.85)
 flowerYellow = make_mat("lm_flower_y", 0xe6b93a, rough=0.85)
@@ -986,18 +986,18 @@ _tree_mesh("lake2_trees_a", [t for i, t in enumerate(_tr) if i % 2 == 0], lakeTr
 _tree_mesh("lake2_trees_b", [t for i, t in enumerate(_tr) if i % 2 == 1], lakeTreeB)
 
 # ---- 东北岸木平台（图7 右上的棕色观景平台）----
-box("lake2_deck", 272.6, 281.2, -1.36, -1.26, 141.5, 155.0, bridgeWood)
+box("lake2_deck", 272.6, 281.2, -1.36, -1.26, 152.4, 176.0, bridgeWood)
 
 # ---- 圆形湖心岛（v6：用户要求岛改小至少一倍：半径 12.4×14.1 → 6.0×6.8；六角亭等比缩到 0.52 倍）----
-IXC, IZC = 220.0, 156.1
+IXC, IZC = float(_ref["island"][0]), float(_ref["island"][1])
 IRX, IRZ = 6.0, 6.8
 ellipse_block("lake2_island_rim", IXC, IZC, IRX + 0.60, IRZ + 0.60, IRX + 0.32, IRZ + 0.32, -1.58, -1.30, lakeStone, 48)
 ellipse_block("lake2_island_mound", IXC, IZC, IRX - 0.30, IRZ - 0.30, IRX - 1.30, IRZ - 1.30, -1.30, -0.86, lakeGrass, 48)
 ellipse_block("lake2_island_top", IXC, IZC, IRX - 1.30, IRZ - 1.30, IRX - 1.45, IRZ - 1.45, -0.86, -0.82, lakeGrass, 48)
-for _i, (_dx, _dz, _rr) in enumerate([(-4.1, -2.1, 0.60), (4.0, -2.5, 0.58), (-3.9, 2.7, 0.56), (3.8, 3.0, 0.58)]):
+for _i, (_dx, _dz, _rr) in enumerate([(-7.4, -3.8, 0.78), (7.2, -4.5, 0.74), (-7.0, 4.9, 0.72), (6.8, 5.4, 0.76), (0.4, -8.2, 0.62)]):
     sphere("lake2_bush_%d" % _i, IXC + _dx, IZC + _dz, -0.82 + _rr * 0.55, _rr, shrubMat, 8, 5)
 # 岛南端灰色栈桥接南岸半岛
-bridge("lake2_bridge_s", (IXC - 0.1, IZC + IRZ - 0.3), (219.0, 178.2), 1.8, -1.02, 0.22, bridgeGrey, 0.55, 5)
+bridge("lake2_bridge_s", (IXC - 0.1, IZC + IRZ - 0.3), (219.4, 204.8), 1.8, -1.02, 0.22, bridgeGrey, 0.55, 6)
 
 # ---- 湖心岛中央的六角亭（等比缩放 0.52） ----
 pavRed = make_mat("lm_pav_red", 0x9c2a1e, rough=0.55, metal=0.05)
@@ -1326,6 +1326,149 @@ col("col_dorm_n", BN_X0, BN_X1, BN_Z0, BN_Z1, DTOP + 1.0)
 col("col_dorm_pod_back", PX0, PX1, PZ0, 274.0, PTOP + 0.8)
 for _i, (_xa, _xb) in enumerate(_piers):
     col("col_dorm_pod_pier%d" % _i, _xa, _xb, 274.0, PZ1, PTOP + 0.8)
+
+# ============================================================
+# v8 行政办公楼（按用户航拍图三重做：深色弧形玻璃圆厅 + 白柱竖排"行政办公楼" + 东翼白色长楼）
+# ============================================================
+admConcrete = make_mat("lm_adm_concrete", 0xb9bdbd, rough=0.86)
+admGlass = make_mat("lm_adm_glass", 0x1b2b38, rough=0.08, metal=0.72)
+admFrame = make_mat("lm_adm_frame", 0x2a3138, rough=0.5, metal=0.3)
+admBlack = make_mat("lm_adm_black", 0x121416, rough=0.55)
+admRoof = make_mat("lm_adm_roof", 0x3a3f43, rough=0.9)
+admWhite = make_mat("lm_adm_white", 0xeceeea, rough=0.72)
+admWin = make_mat("lm_adm_win", 0x3d5a78, rough=0.22, metal=0.35)
+admAC = make_mat("lm_adm_ac", 0xe8e9e6, rough=0.6, metal=0.1)
+
+def text_s(name, body, size, x, y, z, mat, extrude=0.03):
+    cu = bpy.data.curves.new(name + "_cu", 'FONT')
+    cu.body = body
+    if FONT:
+        cu.font = FONT
+    cu.size = size
+    cu.align_x = 'CENTER'
+    cu.align_y = 'CENTER'
+    cu.extrude = extrude
+    tmp = bpy.data.objects.new(name + "_tmp", cu)
+    scene.collection.objects.link(tmp)
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    bpy.data.curves.remove(cu)
+    me.name = name
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me)
+    VIS.objects.link(ob)
+    ob.matrix_world = Matrix(((1, 0, 0, x), (0, 0, -1, -z), (0, 1, 0, y), (0, 0, 0, 1)))
+    return ob
+
+ARX, ARZ, AR = 123.6, -245.0, 9.3
+ATOP = 21.2
+cone("admin_plinth", ARX, ARZ, GY, GY + 0.55, AR + 0.55, AR + 0.45, admWhite, 36)
+cone("admin_ground_glass", ARX, ARZ, GY + 0.55, 4.3, AR - 1.5, AR - 1.5, admGlass, 36)
+_arc_cols = []
+for _k in range(16):
+    _a = 2 * math.pi * _k / 16.0
+    _arc_cols.append((ARX + (AR - 0.15) * math.cos(_a), ARZ + (AR - 0.15) * math.sin(_a), GY + 0.55, 4.3, 0.34))
+cyls("admin_arcade_cols", _arc_cols, admConcrete, 10)
+cone("admin_rot_glass", ARX, ARZ, 4.3, 20.5, AR, AR, admGlass, 40)
+for _yy in (8.5, 12.5, 16.5):
+    cone("admin_band_%d" % int(_yy * 10), ARX, ARZ, _yy, _yy + 0.22, AR + 0.06, AR + 0.06, admFrame, 40)
+for _k in range(20):
+    _a = 2 * math.pi * (_k + 0.5) / 20.0
+    _mx = ARX + (AR + 0.03) * math.cos(_a)
+    _mz = ARZ + (AR + 0.03) * math.sin(_a)
+    box("admin_mullion_%02d" % _k, _mx - 0.09, _mx + 0.09, 4.3, 20.5, _mz - 0.09, _mz + 0.09, admFrame)
+cone("admin_top_fascia", ARX, ARZ, 20.5, ATOP, AR + 0.55, AR + 0.5, admWhite, 40)
+cone("admin_roof_slab", ARX, ARZ, ATOP, ATOP + 0.14, AR + 0.35, AR + 0.35, admRoof, 40)
+box("admin_roof_ph", ARX - 3.2, ARX + 4.4, ATOP + 0.14, ATOP + 2.0, ARZ - 2.6, ARZ + 3.0, roofBox)
+box("admin_roof_eq", ARX - 1.0, ARX + 1.8, ATOP + 0.14, ATOP + 1.1, ARZ - 5.8, ARZ - 3.8, roofBox)
+
+ACX0, ACX1, ACZ0, ACZ1 = 131.6, 135.4, -238.4, -235.2
+box("admin_name_col", ACX0, ACX1, GY, ATOP + 0.6, ACZ0, ACZ1, admWhite, pu=4.0, pv=4.0)
+for _i, _ch in enumerate("行政办公楼"):
+    text_s("admin_txt_%d" % _i, _ch, 1.8, (ACX0 + ACX1) / 2.0, 17.4 - _i * 2.42, ACZ1 + 0.07, admBlack, extrude=0.05)
+
+AWX0, AWX1, AWZ0, AWZ1 = 135.2, 160.6, -251.2, -235.4
+AWX0 = 135.0
+box("admin_wing", AWX0, AWX1, GY, ATOP, AWZ0, AWZ1, admWhite, pu=5.0, pv=5.0)
+box("admin_wing_base", AWX0 - 0.08, AWX1 + 0.08, GY, GY + 0.7, AWZ0 - 0.08, AWZ1 + 0.08, admConcrete)
+box("admin_wing_roof", AWX0 - 0.25, AWX1 + 0.25, ATOP, ATOP + 0.35, AWZ0 - 0.25, AWZ1 + 0.25, admConcrete)
+box("admin_wing_ph", AWX0 + 4.0, AWX1 - 7.0, ATOP + 0.35, ATOP + 1.9, AWZ0 + 2.5, AWZ0 + 9.0, roofBox)
+box("admin_wing_eq", AWX1 - 5.5, AWX1 - 3.2, ATOP + 0.35, ATOP + 1.4, AWZ0 + 10.5, AWZ0 + 12.8, roofBox)
+for _r in range(6):
+    _yc = GY + 2.1 + _r * 3.62
+    for _c in range(10):
+        _xc = AWX0 + 2.0 + _c * 2.42
+        box("admin_win_s_%d_%d" % (_r, _c), _xc - 0.72, _xc + 0.72, _yc, _yc + 2.15, AWZ1 - 0.02, AWZ1 + 0.12, admWin)
+        box("admin_sill_s_%d_%d" % (_r, _c), _xc - 0.82, _xc + 0.82, _yc - 0.16, _yc, AWZ1, AWZ1 + 0.22, admWhite)
+    if _r < 5:
+        for _cc in (1, 4, 7):
+            _xc = AWX0 + 2.0 + _cc * 2.42 + 1.15
+            box("admin_ac_s_%d_%d" % (_r, _cc), _xc - 0.42, _xc + 0.42, _yc - 0.35, _yc + 0.40, AWZ1, AWZ1 + 0.38, admAC)
+for _r in range(5):
+    _yc = GY + 3.2 + _r * 3.62
+    for _c in range(4):
+        _zc = AWZ0 + 3.4 + _c * 3.4
+        box("admin_win_e_%d_%d" % (_r, _c), AWX1 - 0.02, AWX1 + 0.12, _yc, _yc + 2.0, _zc - 0.8, _zc + 0.8, admWin)
+lx0, lx1, lz = 102.0, 111.5, -232.2
+box("admin_led_screen", lx0, lx1, 0.1, 5.3, lz - 0.25, lz - 0.05, admBlack)
+box("admin_led_frame_t", lx0 - 0.25, lx1 + 0.25, 5.3, 5.6, lz - 0.3, lz, admWhite)
+box("admin_led_frame_b", lx0 - 0.25, lx1 + 0.25, -0.2, 0.1, lz - 0.3, lz, admWhite)
+box("admin_led_frame_l", lx0 - 0.25, lx0, -0.2, 5.6, lz - 0.3, lz, admWhite)
+box("admin_led_frame_r", lx1, lx1 + 0.25, -0.2, 5.6, lz - 0.3, lz, admWhite)
+for _px in (lx0 + 1.2, lx1 - 1.2):
+    box("admin_led_post_%d" % int(_px), _px - 0.18, _px + 0.18, GY, 3.0, lz - 0.22, lz - 0.05, admWhite)
+
+col("col_admin_rot", ARX - 8.2, ARX + 8.2, ARZ - 8.2, ARZ + 8.2, ATOP + 0.4)
+col("col_admin_col", ACX0, ACX1, ACZ0, ACZ1, ATOP + 0.6)
+col("col_admin_wing", AWX0, AWX1, AWZ0, AWZ1, ATOP + 0.4)
+col("col_admin_led", lx0 - 0.25, lx1 + 0.25, lz - 0.3, lz, 5.6)
+
+# ============================================================
+# v8 教学楼A ↔ 化工医药实训楼 之间架空连廊门洞（按用户实拍图二）
+# ============================================================
+wgConcrete = make_mat("lm_wg_concrete", 0xb4b8b6, rough=0.88)
+wgSoffit = make_mat("lm_wg_soffit", 0x8f9493, rough=0.9)
+wgWin = make_mat("lm_wg_win", 0x2f4a63, rough=0.2, metal=0.4)
+wgAC = make_mat("lm_wg_ac", 0xeeeeea, rough=0.6)
+
+WGX0, WGX1, WGZ0, WGZ1 = 306.0, 334.0, -136.6, -107.4
+WGY0, WGY1 = 7.9, 21.6
+box("wg_body", WGX0, WGX1, WGY0, WGY1, WGZ0, WGZ1, admWhite, pu=3.2, pv=3.2)
+box("wg_body_band_b", WGX0 - 0.06, WGX1 + 0.06, WGY0 - 0.55, WGY0 + 0.02, WGZ0 - 0.06, WGZ1 + 0.06, wgConcrete)
+box("wg_body_roof", WGX0 - 0.3, WGX1 + 0.3, WGY1, WGY1 + 0.42, WGZ0 - 0.3, WGZ1 + 0.3, wgConcrete)
+box("wg_body_roof_eq", WGX0 + 6.0, WGX0 + 13.5, WGY1 + 0.42, WGY1 + 1.7, WGZ0 + 7.0, WGZ0 + 14.0, roofBox)
+box("wg_soffit", WGX0 - 0.04, WGX1 + 0.04, WGY0 - 0.42, WGY0 - 0.02, WGZ0 + 0.02, WGZ1 - 0.02, wgSoffit)
+_wgp = [(WGX0 + 1.0, WGX0 + 3.1, WGZ0 + 1.2, WGZ0 + 3.2), (WGX1 - 3.1, WGX1 - 1.0, WGZ0 + 1.2, WGZ0 + 3.2),
+        (WGX0 + 1.0, WGX0 + 3.1, WGZ1 - 3.2, WGZ1 - 1.2), (WGX1 - 3.1, WGX1 - 1.0, WGZ1 - 3.2, WGZ1 - 1.2)]
+for _i, (_a, _b, _c, _d) in enumerate(_wgp):
+    box("wg_pier_%d" % _i, _a, _b, GY, WGY0 - 0.4, _c, _d, wgConcrete, pu=2.4, pv=2.4)
+    box("wg_pier_cap_%d" % _i, _a - 0.18, _b + 0.18, WGY0 - 0.85, WGY0 - 0.4, _c - 0.18, _d + 0.18, wgConcrete)
+    box("wg_pier_base_%d" % _i, _a - 0.12, _b + 0.12, GY, GY + 0.5, _c - 0.12, _d + 0.12, wgConcrete)
+for _face, _fx in (("w", WGX0 - 0.02), ("e", WGX1 - 0.1)):
+    for _r in range(3):
+        _yc = WGY0 + 1.05 + _r * 4.35
+        for _c in range(5):
+            _zc = WGZ0 + 4.0 + _c * 5.35
+            box("wg_win_%s_%d_%d" % (_face, _r, _c), _fx, _fx + 0.12, _yc, _yc + 2.45, _zc - 1.05, _zc + 1.05, wgWin)
+            box("wg_wsill_%s_%d_%d" % (_face, _r, _c), _fx, _fx + 0.26, _yc - 0.14, _yc, _zc - 1.15, _zc + 1.15, admWhite)
+        if _r < 2:
+            for _cc in (0, 2, 4):
+                _zc = WGZ0 + 4.0 + _cc * 5.35 + 1.75
+                if _face == "w":
+                    box("wg_ac_w_%d_%d" % (_r, _cc), _fx - 0.42, _fx, _yc - 0.35, _yc + 0.4, _zc - 0.48, _zc + 0.48, wgAC)
+                else:
+                    box("wg_ac_e_%d_%d" % (_r, _cc), _fx + 0.02, _fx + 0.44, _yc - 0.35, _yc + 0.4, _zc - 0.48, _zc + 0.48, wgAC)
+for _face, _fz in (("s", WGZ1 - 0.1), ("n", WGZ0 - 0.02)):
+    for _r in range(3):
+        _yc = WGY0 + 1.05 + _r * 4.35
+        for _c in range(6):
+            _xc = WGX0 + 3.2 + _c * 4.6
+            box("wg_win_%s_%d_%d" % (_face, _r, _c), _xc - 0.95, _xc + 0.95, _yc, _yc + 2.3, _fz, _fz + 0.12, wgWin)
+for _i, (_a, _b, _c, _d) in enumerate(_wgp):
+    col("col_wg_pier_%d" % _i, _a - 0.12, _b + 0.12, _c - 0.12, _d + 0.12, WGY0)
+
 # ================= 打包贴图、保存、导出 =================
 blend_path = os.path.join(OUT_DIR, "campus_landmarks.blend")
 glb_path = os.path.join(OUT_DIR, "campus_landmarks.glb")
