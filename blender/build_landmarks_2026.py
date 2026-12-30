@@ -521,6 +521,8 @@ box("csm_wp_step2", CX0 - 5.0, CX0 - 3.6, GY, GY + 0.15, WP_Z0 - 0.5, WP_Z1 + 0.
 
 # ---- 西门口校名：用第二张图的手写校名做贴图，红字白底 ----
 _sgn_path = os.path.join(TEX_DIR, "lm_school_sign.png")
+if not os.path.exists(_sgn_path):
+    _sgn_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "textures", "lm_school_sign.png")
 SIGN_IMG = bpy.data.images.load(_sgn_path)
 signMat = make_mat("lm_school_sign", 0xffffff, rough=0.55, img=SIGN_IMG)
 box("csm_sign_board", CX0 - 0.16, CX0 + 0.02, 4.30, 7.70, 44.2, 66.8, white)
