@@ -419,7 +419,12 @@ CU, CV = 1.5, 2.25  # 幕墙一格
 GU, GV = 1.5, 2.25  # 竖条窗一格
 
 # 主体：左段 / 右段 / 门洞上方 / 门洞后实体
-box("csm_left", CX0, OP_X0, GY, CTOP, CZ0, CZ1, tileL, TL)
+# v4（用户 2026-12-30 指正）：综合实训中心的主入口在西边，西立面 z[48,63] 开 15m 宽、5.4m 高、4.6m 深门洞
+WX_X1, WP_Z0, WP_Z1, WP_TOP = CX0 + 4.6, 48.0, 63.0, GY + 5.4
+box("csm_left", CX0, OP_X0, GY, CTOP, CZ0, WP_Z0, tileL, TL)
+box("csm_left_s", CX0, OP_X0, GY, CTOP, WP_Z1, CZ1, tileL, TL)
+box("csm_left_in", WX_X1, OP_X0, GY, CTOP, WP_Z0, WP_Z1, tileL, TL)
+box("csm_left_hi", CX0, WX_X1, WP_TOP, CTOP, WP_Z0, WP_Z1, tileL, TL)
 box("csm_right", OP_X1, CX1, GY, CTOP, CZ0, CZ1, tileL, TL)
 box("csm_bridge", OP_X0, OP_X1, OP_TOP, CTOP, CZ0, CZ1, tileL, TL)
 box("csm_back", OP_X0, OP_X1, GY, OP_TOP, CZ0, OP_BACK, tileL, TL)
@@ -476,25 +481,52 @@ for zc in (49.5, 56.0, 62.5, 67.5):
     east.append((CX1 - 0.02, CX1 + 0.14, 4.6, 21.0, zc - 0.7, zc + 0.7))
 boxes("csm_e_slots", east, glassDark, GU, GV)
 
-# 西立面（x=319.6）：按截图 00:56 —— 北段 7 组细竖窗条 + 中段整幅大玻璃带（18m）+ 南角 2 条窄竖窗
-box("csm_w_curtain", CX0 - 0.14, CX0 + 0.02, 3.4, 21.3, 46.2, 64.2, curtain, 1.25, 2.25)
+# 西立面（x=319.6）：北段 7 组细竖窗 + 中段大玻璃带（上部）+ 南角 2 条窄竖窗 + **西侧主入口**
+box("csm_w_curtain", CX0 - 0.14, CX0 + 0.02, 9.3, 21.3, 46.2, 64.2, curtain, 1.25, 2.25)
 box("csm_w_frame_t", CX0 - 0.2, CX0 + 0.04, 21.3, 21.9, 45.4, 65.0, white)
-box("csm_w_frame_l", CX0 - 0.2, CX0 + 0.04, 3.2, 21.9, 45.4, 46.2, white)
-box("csm_w_frame_r", CX0 - 0.2, CX0 + 0.04, 3.2, 21.9, 64.2, 65.0, white)
-box("csm_w_ground", CX0 - 0.12, CX0 + 0.02, GY + 0.3, 2.9, 14.0, 70.0, glassDark, 2.2, 2.4)
-box("csm_w_canopy", CX0 - 1.25, CX0, 3.0, 3.32, 13.4, 70.6, white)
-box("csm_w_band", CX0 - 0.10, CX0 + 0.01, 2.9, 3.4, 14.0, 70.0, tileL, TL)
+box("csm_w_frame_l", CX0 - 0.2, CX0 + 0.04, 9.15, 21.9, 45.4, 46.2, white)
+box("csm_w_frame_r", CX0 - 0.2, CX0 + 0.04, 9.15, 21.9, 64.2, 65.0, white)
+box("csm_w_frame_b", CX0 - 0.2, CX0 + 0.04, 9.15, 9.32, 45.4, 65.0, white)
+# 底层玻璃橱窗 / 雨棚 / 腰线分成南北两段，让出西入口
+for _nm, _z0, _z1, _cz0, _cz1 in [("n", 14.0, 46.0, 13.4, 46.2), ("s", 64.9, 70.0, 64.8, 70.6)]:
+    box("csm_w_ground_" + _nm, CX0 - 0.12, CX0 + 0.02, GY + 0.3, 2.9, _z0, _z1, glassDark, 2.2, 2.4)
+    box("csm_w_canopy_" + _nm, CX0 - 1.25, CX0, 3.0, 3.32, _cz0, _cz1, white)
+    box("csm_w_band_" + _nm, CX0 - 0.10, CX0 + 0.01, 2.9, 3.4, _z0, _z1, tileL, TL)
 west = []
 for zc in [15.4 + 4.5 * i for i in range(7)]:
     west.append((CX0 - 0.13, CX0 + 0.01, 4.4, 21.0, zc - 0.50, zc + 0.50))
 for zc in (66.4, 69.6):
     west.append((CX0 - 0.13, CX0 + 0.01, 4.4, 21.0, zc - 0.50, zc + 0.50))
 boxes("csm_w_slots", west, glassDark, GU, GV)
-# 西立面底层白柱（通长玻璃橱窗分格）
+# 西立面底层白柱（让出入口区）
 wpil = []
-for zc in [15.4 + 4.5 * i for i in range(13)]:
+for _i, zc in enumerate([15.4 + 4.5 * i for i in range(13)]):
+    if 46.0 < zc < 65.0:
+        continue
     wpil.append((CX0 - 0.30, CX0 - 0.02, GY, 3.05, zc - 0.28, zc + 0.28))
 boxes("csm_w_pilasters", wpil, white)
+
+# ---- 西侧主入口门厅（白框、白色雨棚、台阶、玻璃门） ----
+box("csm_wp_lobby", WX_X1 - 0.05, WX_X1 + 0.10, GY + 0.2, WP_TOP - 0.15, WP_Z0 + 0.05, WP_Z1 - 0.05, glassDark, 2.2, 2.4)
+box("csm_wp_door", WX_X1 - 0.13, WX_X1 - 0.04, GY + 0.2, GY + 3.3, (WP_Z0 + WP_Z1) / 2 - 2.8, (WP_Z0 + WP_Z1) / 2 + 2.8, dark)
+box("csm_wp_door_mull", WX_X1 - 0.15, WX_X1 - 0.03, GY + 0.2, GY + 3.3, (WP_Z0 + WP_Z1) / 2 - 0.07, (WP_Z0 + WP_Z1) / 2 + 0.07, white)
+box("csm_wp_floor", CX0 - 0.02, WX_X1 + 0.05, GY, GY + 0.10, WP_Z0, WP_Z1, pave)
+box("csm_wp_ceil", CX0, WX_X1 + 0.05, WP_TOP - 0.16, WP_TOP, WP_Z0, WP_Z1, whiteWarm)
+box("csm_wp_frame_l", CX0 - 0.14, CX0 + 0.04, GY, WP_TOP, WP_Z0 - 0.42, WP_Z0, white)
+box("csm_wp_frame_r", CX0 - 0.14, CX0 + 0.04, GY, WP_TOP, WP_Z1, WP_Z1 + 0.42, white)
+box("csm_wp_frame_t", CX0 - 0.14, CX0 + 0.04, WP_TOP, WP_TOP + 0.42, WP_Z0 - 0.42, WP_Z1 + 0.42, white)
+box("csm_wp_canopy", CX0 - 2.8, CX0, WP_TOP - 0.02, WP_TOP + 0.22, WP_Z0 - 1.6, WP_Z1 + 1.6, white)
+box("csm_wp_step1", CX0 - 3.6, CX0, GY, GY + 0.30, WP_Z0 - 0.9, WP_Z1 + 0.9, pave)
+box("csm_wp_step2", CX0 - 5.0, CX0 - 3.6, GY, GY + 0.15, WP_Z0 - 0.5, WP_Z1 + 0.5, pave)
+
+# ---- 西门口校名：用第二张图的手写校名做贴图，红字白底 ----
+_sgn_path = os.path.join(TEX_DIR, "lm_school_sign.png")
+SIGN_IMG = bpy.data.images.load(_sgn_path)
+signMat = make_mat("lm_school_sign", 0xffffff, rough=0.55, img=SIGN_IMG)
+box("csm_sign_board", CX0 - 0.16, CX0 + 0.02, 4.30, 7.70, 44.2, 66.8, white)
+_sx = CX0 - 0.21
+_sv = [(_sx, 4.45, 44.5), (_sx, 7.55, 44.5), (_sx, 7.55, 66.5), (_sx, 4.45, 66.5)]
+mesh_obj("csm_school_sign", _sv, [(0, 1, 2, 3)], signMat, uvs=[[(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)]])
 
 # 北立面（z=12.4）：6 条竖窗 + 底层通长玻璃
 north = []
@@ -529,7 +561,9 @@ boxes("csm_roof_equip", equip, roofBox)
 box("csm_roof_skylight", OP_X0 + 2.0, OP_X1 - 2.0, CTOP + 0.10, CTOP + 0.55, 32.0, 38.0, glassDark, 2.0, 2.0)
 
 # 碰撞盒（门洞留空）
-col("col_csm_left", CX0, OP_X0, CZ0, CZ1, CTOP + 1.2)
+col("col_csm_left_n", CX0, OP_X0, CZ0, WP_Z0, CTOP + 1.2)
+col("col_csm_left_s", CX0, OP_X0, WP_Z1, CZ1, CTOP + 1.2)
+col("col_csm_left_in", WX_X1, OP_X0, WP_Z0, WP_Z1, CTOP + 1.2)
 col("col_csm_right", OP_X1, CX1, CZ0, CZ1, CTOP + 1.2)
 col("col_csm_back", OP_X0, OP_X1, CZ0, OP_BACK, CTOP + 1.2)
 
@@ -752,9 +786,8 @@ def make_ribbon_x(name, xc, halfw, mat, lift=0.07):
     return ob
 
 # 西端 2 组「双条」青蓝弧带（每组 2 条，条宽 1.5m，组间距约 9m，统一亮青蓝）
-for i, (xc, mat) in enumerate([(176.6, stripe1), (179.6, stripe2),
-                               (189.8, stripe1), (192.8, stripe2)]):
-    make_ribbon_x("dome2_stripe_%d" % i, xc, 0.72, mat, lift=0.42)
+for i, xc in enumerate([189.9, 192.7, 227.2, 230.0]):
+    make_ribbon_x("dome2_stripe_%d" % i, xc, 0.90, stripe1, lift=0.42)
 
 # 体育部附楼：x[258,270.8] z[62,82]，两层，top 6.9
 AX0, AX1, AZ0, AZ1, ATOP = 258.0, 270.8, 62.0, 82.0, 6.9
@@ -939,10 +972,11 @@ L_OUT = chaikin(LAKE_CTRL, 2)
 L_CTR = (224.0, 166.0)
 
 # 亮绿草坪裙边（15m 宽）+ 红色环湖步道 + 步道镶边
-poly_ring("lake2_lawn_apron", L_OUT, 0.3, 16.0, -1.52, lakeGrass)
-poly_ring("lake2_path", L_OUT, 5.9, 9.7, -1.37, lakePath)
-poly_ring("lake2_path_in", L_OUT, 5.52, 5.92, -1.35, lakePathEdge)
-poly_ring("lake2_path_out", L_OUT, 9.68, 10.08, -1.35, lakePathEdge)
+# v4：草裙只铺到步道外缘（不再 16m 宽外扩压住环湖道路），红色步道紧贴岸线
+poly_ring("lake2_lawn_apron", L_OUT, 0.3, 5.42, -1.52, lakeGrass)
+poly_ring("lake2_path", L_OUT, 1.55, 5.2, -1.37, lakePath)
+poly_ring("lake2_path_in", L_OUT, 1.17, 1.57, -1.35, lakePathEdge)
+poly_ring("lake2_path_out", L_OUT, 5.18, 5.58, -1.35, lakePathEdge)
 
 # 石砌驳岸 + 水面
 poly_ring("lake2_stone_rim", L_OUT, -0.35, 1.05, -1.34, lakeStone)
@@ -966,16 +1000,40 @@ IXC, IZC = 245.0, 156.0
 ellipse_block("lake2_island_rim", IXC, IZC, 13.8, 11.9, 13.4, 11.5, -1.58, -1.30, lakeStone, 48)
 ellipse_block("lake2_island_mound", IXC, IZC, 12.6, 10.6, 10.4, 8.6, -1.30, -0.86, lakeGrass, 48)
 ellipse_block("lake2_island_top", IXC, IZC, 10.4, 8.6, 10.2, 8.4, -0.86, -0.82, lakeGrass, 48)
-for _i, (_dx, _dz, _rr) in enumerate([(-5.5, -2.5, 1.5), (-2.0, 2.6, 1.8), (2.6, -2.8, 1.5),
-                                      (5.6, 1.6, 1.4), (-0.5, -4.6, 1.2), (4.2, 4.2, 1.3),
-                                      (-4.2, 4.4, 1.2), (0.8, 0.4, 1.0)]):
+for _i, (_dx, _dz, _rr) in enumerate([(-8.0, -3.2, 1.4), (8.1, 2.4, 1.3), (-6.4, 5.0, 1.2),
+                                      (6.2, 5.6, 1.2)]):
     sphere("lake2_bush_%d" % _i, IXC + _dx, IZC + _dz, -0.82 + _rr * 0.55, _rr, shrubMat, 10, 7)
-for _i, (_dx, _dz, _hh) in enumerate([(-6.2, 1.2, 3.2), (3.4, -1.0, 2.8)]):
+for _i, (_dx, _dz, _hh) in enumerate([(-7.4, 1.8, 3.2), (7.0, -2.6, 2.8)]):
     cyls("lake2_itree_trunk_%d" % _i, [(IXC + _dx, IZC + _dz, -0.86, -0.86 + _hh * 0.55, 0.14)], bridgeWood, 7)
     sphere("lake2_itree_crown_%d" % _i, IXC + _dx, IZC + _dz, -0.86 + _hh * 0.75, 1.5, shrubMat, 10, 7)
 
 bridge("lake2_bridge_w", (257.2, 156.3), (278.0, 158.4), 3.2, -0.98, 0.24, bridgeWood, 0.72, 7)
 bridge("lake2_bridge_ne", (255.6, 130.9), (267.4, 140.9), 2.6, -1.0, 0.2, bridgeGrey, 0.62, 5)
+
+# ---- 湖心岛中央的六角亭（v4 按用户要求加回） ----
+pavRed = make_mat("lm_pav_red", 0x9c2a1e, rough=0.55, metal=0.05)
+pavRoof = make_mat("lm_pav_roof", 0x3d5450, rough=0.55, metal=0.12)
+pavTrim = make_mat("lm_pav_trim", 0xd9cdb2, rough=0.7)
+PYY = -0.84
+cone("lake2_pav_base1", IXC, IZC, PYY, PYY + 0.34, 4.6, 4.6, lakeStone, 6)
+cone("lake2_pav_base2", IXC, IZC, PYY + 0.34, PYY + 0.54, 4.0, 4.0, lakeStone, 6)
+_pav_cols = []
+_pav_r = 3.15
+for k in range(6):
+    a = math.pi / 6 + k * math.pi / 3
+    _pav_cols.append((IXC + _pav_r * math.cos(a), IZC + _pav_r * math.sin(a)))
+cyls("lake2_pav_cols", [(x, z, PYY + 0.54, PYY + 3.72, 0.18) for (x, z) in _pav_cols], pavRed, 10)
+for k in range(6):
+    pa = _pav_cols[k]; pb = _pav_cols[(k + 1) % 6]
+    beam("lake2_pav_ring_%d" % k, pa[0], pa[1], pb[0], pb[1], PYY + 3.62, 0.30, 0.24, pavRed)
+    beam("lake2_pav_rail_%d" % k, pa[0], pa[1], pb[0], pb[1], PYY + 1.25, 0.10, 0.12, pavRed)
+    beam("lake2_pav_rail2_%d" % k, pa[0], pa[1], pb[0], pb[1], PYY + 0.72, 0.08, 0.10, pavRed)
+# 两层攒尖六角屋顶（深青灰）+ 宝顶
+cone("lake2_pav_eave", IXC, IZC, PYY + 3.78, PYY + 4.28, 5.35, 3.15, pavRoof, 6)
+cone("lake2_pav_eave_trim", IXC, IZC, PYY + 3.72, PYY + 3.82, 5.45, 5.42, pavTrim, 6)
+cone("lake2_pav_roof", IXC, IZC, PYY + 4.28, PYY + 6.15, 3.35, 0.22, pavRoof, 6)
+sphere("lake2_pav_finial", IXC, IZC, PYY + 6.32, 0.34, pavTrim, 10, 7)
+cyls("lake2_pav_spire", [(IXC, IZC, PYY + 6.15, PYY + 6.9, 0.07)], pavTrim, 8)
 
 # 荷花形喷泉（6 处，均位于水面内）
 def flower(name, cx, cz, scale=1.0, n=8, y=-1.40):
@@ -998,14 +1056,7 @@ def foam(name, cx, cz, y, r):
     sphere(name + "_b", cx + r * 0.75, cz + r * 0.35, y - r * 0.15, r * 0.62, fountain, 10, 6)
     sphere(name + "_c", cx - r * 0.7, cz - r * 0.3, y - r * 0.2, r * 0.55, fountain, 10, 6)
 
-flower("lake2_fountain_0", 202.0, 142.0, 1.05)
-flower("lake2_fountain_1", 222.0, 146.0, 0.9)
-flower("lake2_fountain_2", 206.0, 172.0, 1.0)
-flower("lake2_fountain_3", 225.0, 186.0, 0.95)
-flower("lake2_fountain_4", 252.0, 193.0, 1.0)
-flower("lake2_fountain_5", 240.0, 202.0, 0.85)
-for _i, (_fx, _fz) in enumerate([(202.0, 142.0), (222.0, 146.0), (206.0, 172.0), (225.0, 186.0), (252.0, 193.0), (240.0, 202.0)]):
-    foam("lake2_foam_%d" % _i, _fx, _fz, -1.12, 1.05)
+# v4：按新俯视航拍（图3）湖面没有喷泉白花，去掉湖中喷泉
 
 # ============================================================
 # 5. 田径场：草坪贴图 + 五色阶梯看台（截图 01:25 / 宿舍楼背景）
