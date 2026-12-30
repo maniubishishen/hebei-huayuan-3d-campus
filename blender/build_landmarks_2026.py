@@ -71,29 +71,30 @@ def make_image(name, w, h, draw):
 
 # 白色细瓷砖（综合实训中心）：4×4 块 / 张，一块 1.2m → 一张 4.8m
 def draw_tile_light(arr, w, h):
-    arr[:, :, :3] = hex_srgb(0x9aa1a8)  # 灰缝
+    # v3：瓷砖细格改为 6×6 块/张（一张 6m → 一块 1.0m），缝更细更浅，墙面接近截图浅灰白
+    arr[:, :, :3] = hex_srgb(0xbfc4c8)  # 灰缝
     rng = np.random.default_rng(20261229)
-    n = 4
+    n = 6
     s = w // n
     for r in range(n):
         for c in range(n):
-            v = 230 + int(rng.integers(-5, 5))
-            base = np.array([v - 1, v, v + 1]) / 255.0
-            arr[r * s + 3:(r + 1) * s - 3, c * s + 3:(c + 1) * s - 3, :3] = base
+            v = 222 + int(rng.integers(-4, 4))
+            base = np.array([v - 2, v - 1, v + 1]) / 255.0
+            arr[r * s + 2:(r + 1) * s - 2, c * s + 2:(c + 1) * s - 2, :3] = base
     # 轻微高光
     arr[h // 2:, :, :3] *= 0.985
 
 # 暖白小瓷砖（创新创业基地）：3×3 块 / 张，一块 1.5m → 一张 4.5m
 def draw_tile_warm(arr, w, h):
-    arr[:, :, :3] = hex_srgb(0xb2aea6)
+    arr[:, :, :3] = hex_srgb(0xb4b1aa)
     rng = np.random.default_rng(8877)
-    n = 3
+    n = 4
     s = w // n
     for r in range(n):
         for c in range(n):
-            v = 236 + int(rng.integers(-4, 4))
-            base = np.array([v, v - 1, v - 5]) / 255.0
-            arr[r * s + 3:(r + 1) * s - 3, c * s + 3:(c + 1) * s - 3, :3] = base
+            v = 224 + int(rng.integers(-4, 4))
+            base = np.array([v, v - 2, v - 6]) / 255.0
+            arr[r * s + 2:(r + 1) * s - 2, c * s + 2:(c + 1) * s - 2, :3] = base
 
 # 玻璃幕墙：一格 1.5m × 2.25m（256×384），竖向渐变 + 反射云带 + 竖梃/窗槛
 def draw_curtain(arr, w, h):
@@ -143,6 +144,24 @@ IMG_TILE_L = make_image("lm_tile_light", 512, 512, draw_tile_light)
 IMG_TILE_W = make_image("lm_tile_warm", 512, 512, draw_tile_warm)
 IMG_CURTAIN = make_image("lm_curtain", 256, 384, draw_curtain)
 IMG_GLASS = make_image("lm_glass", 128, 256, draw_glass_dark)
+
+# v3：南湖水面贴图（橄榄绿底 + 天空反光浅斑 + 细波纹）
+def draw_water(arr, w, h):
+    yy, xx = np.meshgrid(np.linspace(0, 1, h), np.linspace(0, 1, w), indexing='ij')
+    olive = np.array([62, 88, 62]) / 255.0
+    light = np.array([104, 130, 104]) / 255.0
+    bright = np.array([156, 176, 156]) / 255.0
+    val = 0.30 + 0.18 * (yy - 0.5) + 0.14 * np.sin(xx * 6.2 + 1.3) * np.sin(yy * 7.8 + 0.4) + 0.04 * np.sin(xx * 15.0 + yy * 11.0)
+    val = np.clip(val, 0, 1)
+    col = olive[None, None, :] * (1 - val[:, :, None]) + light[None, None, :] * val[:, :, None]
+    patch = 0.5 + 0.5 * np.sin(xx * 2.7 + 0.5) * np.sin(yy * 3.9 + 1.1)
+    m = np.clip((patch - 0.52) / 0.40, 0, 1)
+    col = col * (1 - 0.40 * m[:, :, None]) + bright[None, None, :] * (0.40 * m[:, :, None])
+    rip = 0.012 * np.sin(yy * 70 + np.sin(xx * 9) * 2.5)
+    col = np.clip(col + rip[:, :, None], 0, 1)
+    arr[:, :, :3] = col
+
+IMG_WATER = make_image("lm_water", 512, 512, draw_water)
 
 def make_mat(name, color=0xffffff, rough=0.8, metal=0.0, alpha=1.0,
              emit=None, emit_strength=0.0, img=None, emit_img=False):
@@ -197,14 +216,14 @@ railRed = make_mat("lm_redrail", 0xd0442e, rough=0.55, metal=0.1)
 
 # 气膜馆条带
 stripe1 = make_mat("lm_stripe", 0x1fa9ce, rough=0.34, metal=0.0, emit=0x1fa9ce, emit_strength=0.10)
-stripe2 = make_mat("lm_stripe_hi", 0x63c8d8, rough=0.3, metal=0.0, emit=0x63c8d8, emit_strength=0.14)
+stripe2 = make_mat("lm_stripe_hi", 0x25aede, rough=0.32, metal=0.0, emit=0x25aede, emit_strength=0.12)
 
 fountain = make_mat("lm_fountain", 0xe9f8f2, rough=0.25, emit=0xa9e6da, emit_strength=0.42)
 
 # ---- v2 新增材质：南湖 / 看台 / 宿舍楼 ----
-lawnMat = make_mat("lm_lawn", 0x6fa843, rough=0.95)
-lakeWater = make_mat("lm_lakewater", 0x5c8a6c, rough=0.10, metal=0.25)
-lakeGrass = make_mat("lm_lakegrass", 0x7fb04d, rough=0.95)
+lawnMat = make_mat("lm_lawn", 0x67964a, rough=0.95)
+lakeWater = make_mat("lm_lakewater", 0xffffff, rough=0.16, metal=0.05, img=IMG_WATER, emit_img=True, emit_strength=0.18)
+lakeGrass = make_mat("lm_lakegrass", 0x619343, rough=0.95)
 lakePath = make_mat("lm_lakepath", 0xc35b55, rough=0.92)
 lakePathEdge = make_mat("lm_lakepath_edge", 0xd7cfc2, rough=0.92)
 lakeSand = make_mat("lm_lakesand", 0xd9c8a6, rough=0.95)
@@ -393,8 +412,9 @@ def col(name, x0, x1, z0, z1, top, bottom=None):
 # ============================================================
 CS = dict(x0=319.6, x1=422.5, z0=12.4, z1=72.2, top=22.6)
 CX0, CX1, CZ0, CZ1, CTOP = CS["x0"], CS["x1"], CS["z0"], CS["z1"], CS["top"]
-OP_X0, OP_X1, OP_TOP, OP_BACK = 377.0, 392.5, 8.6, 63.5   # 底层方形贯通门洞
-TL = 4.8      # tile_light 一张 4.8m
+OP_X0, OP_X1, OP_TOP, OP_BACK = 368.0, 392.0, 8.4, 62.5   # 底层大矩形贯通门洞（宽 24m 高 8.4m）
+TL = 6.0      # tile_light 一张 6.0m（6×6 块，一块 1.0m）
+TW = 6.0      # tile_warm 一张 6.0m（4×4 块，一块 1.5m）
 CU, CV = 1.5, 2.25  # 幕墙一格
 GU, GV = 1.5, 2.25  # 竖条窗一格
 
@@ -413,23 +433,30 @@ box("csm_portal_frame_r", OP_X1 - 0.35, OP_X1, GY, OP_TOP, CZ1 - 0.05, CZ1 + 0.1
 box("csm_portal_door", OP_X0 + 5.4, OP_X1 - 5.4, GY + 0.12, GY + 3.2, OP_BACK + 0.16, OP_BACK + 0.26, dark)
 box("csm_portal_lobby_mull", (OP_X0 + OP_X1) / 2 - 0.08, (OP_X0 + OP_X1) / 2 + 0.08, GY + 0.12, OP_TOP - 0.16, OP_BACK + 0.16, OP_BACK + 0.24, dark)
 
-# 南立面（z=72.2）：左侧 4 条竖向玻璃条窗 + 底层通长玻璃 + 雨棚
+# 南立面（z=72.2）：按截图 00:54 —— 左侧 25m 实墙 + 4 条窄高竖窗槽（2.2m 宽，2.6m 白壁柱间隔）
 south = []
-for xc in (332.6, 339.1, 345.6, 352.1):
-    south.append((xc - 0.75, xc + 0.75, 4.4, 21.3, CZ1 - 0.02, CZ1 + 0.14))
+for xc in (347.1, 352.9, 358.7, 364.5):
+    south.append((xc - 1.05, xc + 1.05, 4.4, 21.3, CZ1 - 0.02, CZ1 + 0.14))
 boxes("csm_s_slots", south, glassDark, GU, GV)
-box("csm_s_ground", 323.0, 364.0, GY + 0.3, 2.9, CZ1 - 0.02, CZ1 + 0.12, glassDark, 2.2, 2.4)
-box("csm_s_canopy", 321.8, 365.2, 3.0, 3.32, CZ1, CZ1 + 1.35, white)
-box("csm_s_band", 323.0, 364.0, 2.9, 4.4, CZ1 - 0.01, CZ1 + 0.10, tileL, TL)
+# 底层一排 4 个宽玻璃橱窗（位于竖窗带下方）
+for i, xc in enumerate((347.1, 352.9, 358.7, 364.5)):
+    box("csm_s_shop%d" % i, xc - 1.15, xc + 1.15, GY + 0.25, 2.95, CZ1 - 0.02, CZ1 + 0.12, glassDark, 2.2, 2.4)
+box("csm_s_ground", 323.0, 366.0, GY + 0.3, 2.9, CZ1 - 0.02, CZ1 + 0.10, glassDark, 2.2, 2.4)
+box("csm_s_canopy", 321.8, 366.6, 3.0, 3.32, CZ1, CZ1 + 1.35, white)
+box("csm_s_band", 323.0, 366.0, 2.9, 4.4, CZ1 - 0.01, CZ1 + 0.10, tileL, TL)
 
-# 南立面：门洞上方大玻璃幕墙（y 9.0~21.4）
-box("csm_s_curtain", OP_X0 + 0.55, OP_X1 - 0.55, 9.05, 21.35, CZ1 - 0.02, CZ1 + 0.16, curtain, CU, CV)
-for nm, xa, xb in [("csm_s_cf_l", OP_X0, OP_X0 + 0.55), ("csm_s_cf_r", OP_X1 - 0.55, OP_X1)]:
-    box(nm, xa, xb, OP_TOP, 21.85, CZ1 - 0.02, CZ1 + 0.24, white)
-box("csm_s_cf_top", OP_X0, OP_X1, 21.35, 21.95, CZ1 - 0.02, CZ1 + 0.24, white)
+# 南立面：门洞上方大幅玻璃幕墙（y 8.9~21.35，15 列 × 5 行）
+box("csm_s_curtain", OP_X0 + 0.5, OP_X1 - 0.5, 8.9, 21.35, CZ1 - 0.02, CZ1 + 0.16, curtain, CU, CV)
+for nm, xa, xb in [("csm_s_cf_l", OP_X0, OP_X0 + 0.5), ("csm_s_cf_r", OP_X1 - 0.5, OP_X1)]:
+    box(nm, xa, xb, OP_TOP, 21.95, CZ1 - 0.02, CZ1 + 0.26, white)
+box("csm_s_cf_top", OP_X0, OP_X1, 21.35, 21.95, CZ1 - 0.02, CZ1 + 0.26, white)
+box("csm_s_cf_bot", OP_X0, OP_X1, OP_TOP - 0.22, OP_TOP + 0.05, CZ1 - 0.04, CZ1 + 0.30, white)
 # 幕墙内透出的水平楼板线（浅色横带）
 for yy in (12.2, 15.1, 18.0):
-    box("csm_s_cf_h%d" % int(yy), OP_X0 + 0.55, OP_X1 - 0.55, yy, yy + 0.14, CZ1 + 0.16, CZ1 + 0.22, whiteWarm)
+    box("csm_s_cf_h%d" % int(yy), OP_X0 + 0.5, OP_X1 - 0.5, yy, yy + 0.14, CZ1 + 0.16, CZ1 + 0.22, whiteWarm)
+# 门洞右侧白色巨柱（x 392..402）带 2 条窄竖窗
+for i, xc in enumerate((394.6, 398.6)):
+    box("csm_s_pier_slot%d" % i, xc - 0.55, xc + 0.55, 4.4, 21.2, CZ1 - 0.02, CZ1 + 0.14, glassDark, GU, GV)
 
 # 东南角玻璃塔（南立面东端通高玻璃 + 屋顶以上塔身）
 box("csm_s_tower_glass", 402.0, 421.4, GY + 0.3, 26.9, CZ1 - 0.02, CZ1 + 0.16, curtain, CU, CV)
@@ -449,18 +476,25 @@ for zc in (49.5, 56.0, 62.5, 67.5):
     east.append((CX1 - 0.02, CX1 + 0.14, 4.6, 21.0, zc - 0.7, zc + 0.7))
 boxes("csm_e_slots", east, glassDark, GU, GV)
 
-# 西立面（x=319.6）：按截图 00:56 —— 北段 4 条竖窗 + 中段整幅大玻璃带 + 南角双竖窗 + 底层通长玻璃
-box("csm_w_curtain", CX0 - 0.14, CX0 + 0.02, 3.4, 21.3, 30.0, 52.0, curtain, 1.25, 2.25)
-box("csm_w_frame_t", CX0 - 0.2, CX0 + 0.04, 21.3, 21.9, 29.2, 52.8, white)
-box("csm_w_ground", CX0 - 0.12, CX0 + 0.02, GY + 0.3, 2.9, 16.0, 68.0, glassDark, 2.2, 2.4)
-box("csm_w_canopy", CX0 - 1.25, CX0, 3.0, 3.32, 15.2, 69.0, white)
-box("csm_w_band", CX0 - 0.10, CX0 + 0.01, 2.9, 3.4, 16.0, 68.0, tileL, TL)
+# 西立面（x=319.6）：按截图 00:56 —— 北段 7 组细竖窗条 + 中段整幅大玻璃带（18m）+ 南角 2 条窄竖窗
+box("csm_w_curtain", CX0 - 0.14, CX0 + 0.02, 3.4, 21.3, 46.2, 64.2, curtain, 1.25, 2.25)
+box("csm_w_frame_t", CX0 - 0.2, CX0 + 0.04, 21.3, 21.9, 45.4, 65.0, white)
+box("csm_w_frame_l", CX0 - 0.2, CX0 + 0.04, 3.2, 21.9, 45.4, 46.2, white)
+box("csm_w_frame_r", CX0 - 0.2, CX0 + 0.04, 3.2, 21.9, 64.2, 65.0, white)
+box("csm_w_ground", CX0 - 0.12, CX0 + 0.02, GY + 0.3, 2.9, 14.0, 70.0, glassDark, 2.2, 2.4)
+box("csm_w_canopy", CX0 - 1.25, CX0, 3.0, 3.32, 13.4, 70.6, white)
+box("csm_w_band", CX0 - 0.10, CX0 + 0.01, 2.9, 3.4, 14.0, 70.0, tileL, TL)
 west = []
-for zc in (15.8, 19.8, 23.8, 27.6):
-    west.append((CX0 - 0.13, CX0 + 0.01, 4.4, 21.0, zc - 0.48, zc + 0.48))
-for zc in (57.6, 64.6):
-    west.append((CX0 - 0.13, CX0 + 0.01, 4.4, 21.0, zc - 0.72, zc + 0.72))
+for zc in [15.4 + 4.5 * i for i in range(7)]:
+    west.append((CX0 - 0.13, CX0 + 0.01, 4.4, 21.0, zc - 0.50, zc + 0.50))
+for zc in (66.4, 69.6):
+    west.append((CX0 - 0.13, CX0 + 0.01, 4.4, 21.0, zc - 0.50, zc + 0.50))
 boxes("csm_w_slots", west, glassDark, GU, GV)
+# 西立面底层白柱（通长玻璃橱窗分格）
+wpil = []
+for zc in [15.4 + 4.5 * i for i in range(13)]:
+    wpil.append((CX0 - 0.30, CX0 - 0.02, GY, 3.05, zc - 0.28, zc + 0.28))
+boxes("csm_w_pilasters", wpil, white)
 
 # 北立面（z=12.4）：6 条竖窗 + 底层通长玻璃
 north = []
@@ -508,7 +542,6 @@ OP_Z0, OP_Z1, BEAM_BOT = 124.0, 165.1, 15.0   # 巨型门框洞口
 WN_X0, WN_Z1 = 340.5, 127.1                   # 北翼 z 111.1..127.1
 WS_X0, WS_Z0 = 340.5, 162.1                   # 南翼 z 162.1..178.1
 REAR_X0 = 408.1                               # 东端连接体 x 408.1..426.1
-TW = 4.5      # tile_warm 一张 4.5m
 
 # 门框：北墩 / 南墩 / 顶梁
 box("cie_gate_n", IX0, GATE_X1, GY, ITOP, IZ0, OP_Z0, tileW, TW)
@@ -528,10 +561,10 @@ box("cie_wing_n", WN_X0, IX1, GY, ITOP, IZ0, WN_Z1, tileW, TW)
 box("cie_wing_s", WS_X0, IX1, GY, ITOP, WS_Z0, IZ1, tileW, TW)
 box("cie_rear", REAR_X0, IX1, GY, ITOP, WN_Z1, WS_Z0, tileW, TW)
 
-# 院内立面（北翼 z=127.1 朝南；南翼 z=162.1 朝北）
-slot_x = [345.5 + 6.4 * i for i in range(10)]
-in_n = [(x - 0.75, x + 0.75, 4.4, 20.8, WN_Z1 - 0.02, WN_Z1 + 0.14) for x in slot_x]
-in_s = [(x - 0.75, x + 0.75, 4.4, 20.8, WS_Z0 - 0.14, WS_Z0 + 0.02) for x in slot_x]
+# 院内立面（北翼 z=127.1 朝南；南翼 z=162.1 朝北）：按截图 01:05 改为 3.2m 节奏的密集细竖条窗
+slot_x = [344.5 + 3.2 * i for i in range(19)]
+in_n = [(x - 0.55, x + 0.55, 4.4, 20.8, WN_Z1 - 0.02, WN_Z1 + 0.14) for x in slot_x]
+in_s = [(x - 0.55, x + 0.55, 4.4, 20.8, WS_Z0 - 0.14, WS_Z0 + 0.02) for x in slot_x]
 boxes("cie_in_n_slots", in_n, glassDark, GU, GV)
 boxes("cie_in_s_slots", in_s, glassDark, GU, GV)
 box("cie_in_n_ground", 343.0, 405.5, GY + 0.3, 2.9, WN_Z1 - 0.02, WN_Z1 + 0.12, glassDark, 2.2, 2.4)
@@ -540,9 +573,9 @@ box("cie_in_n_band", 343.0, 405.5, 2.9, 4.4, WN_Z1 - 0.01, WN_Z1 + 0.10, tileW, 
 box("cie_in_s_band", 343.0, 405.5, 2.9, 4.4, WS_Z0 - 0.10, WS_Z0 + 0.01, tileW, TW)
 
 # 外墙立面：南外墙 z=178.1、北外墙 z=111.1
-slot2 = [345.5 + 6.4 * i for i in range(12)] + [418.5]
-out_s = [(x - 0.75, x + 0.75, 4.4, 20.8, IZ1 - 0.02, IZ1 + 0.14) for x in slot2]
-out_n = [(x - 0.75, x + 0.75, 4.4, 20.8, IZ0 - 0.14, IZ0 + 0.02) for x in slot2]
+slot2 = [344.5 + 3.2 * i for i in range(25)] + [424.2]
+out_s = [(x - 0.55, x + 0.55, 4.4, 20.8, IZ1 - 0.02, IZ1 + 0.14) for x in slot2]
+out_n = [(x - 0.55, x + 0.55, 4.4, 20.8, IZ0 - 0.14, IZ0 + 0.02) for x in slot2]
 boxes("cie_out_s_slots", out_s, glassDark, GU, GV)
 boxes("cie_out_n_slots", out_n, glassDark, GU, GV)
 box("cie_out_s_ground", 343.0, 423.0, GY + 0.3, 2.9, IZ1 - 0.02, IZ1 + 0.12, glassDark, 2.2, 2.4)
@@ -575,7 +608,10 @@ box("cie_portal_beam", REAR_X0 - 3.9, REAR_X0, 5.85, 7.2, 136.0, 152.9, white)
 box("cie_portal_ceil", REAR_X0 - 3.7, REAR_X0 + 0.05, 5.66, 5.86, 137.5, 151.4, whiteWarm)
 box("cie_rear_door", REAR_X0 - 0.10, REAR_X0 + 0.02, GY + 0.25, 5.6, 138.6, 150.4, glassDark, 2.0, 2.4)
 box("cie_rear_step", REAR_X0 - 4.4, REAR_X0, GY, GY + 0.22, 136.2, 152.6, pave)
-text("cie_rear_sign", "创新创业基地", 0.82, REAR_X0 - 3.92, 6.52, 144.45, signRed, "W", extrude=0.04)
+text("cie_rear_sign", "创新创业基地", 1.30, REAR_X0 - 3.94, 6.50, 144.45, signRed, "W", extrude=0.05)
+# 东端庭院玻璃塔身改为深蓝反光玻璃（更接近截图里的深色玻璃塔）
+box("cie_tower_dk_w", 401.70, 401.84, GY + 0.3, 25.4, 153.8, WS_Z0 - 0.02, glassDark, 2.0, 2.4)
+box("cie_tower_dk_n", 401.84, REAR_X0 - 0.02, GY + 0.3, 25.4, 153.68, 153.82, glassDark, 2.0, 2.4)
 
 # 院内东南角玻璃塔（突出于庭院一侧）
 box("cie_tower_glass", 401.8, REAR_X0, GY, 25.6, 153.8, WS_Z0, curtain, CU, CV)
@@ -583,8 +619,8 @@ box("cie_tower_cap", 401.2, REAR_X0 + 0.2, 25.6, 26.15, 153.2, WS_Z0 + 0.2, whit
 box("cie_tower_edge", 401.2, 401.8, GY, 25.9, 153.2, 154.0, white)
 
 # 庭院绿化 + 绿顶低层裙房 + 旗杆
-box("cie_lawn_n", 343.0, 404.0, GY, GY + 0.16, WN_Z1 + 1.4, WN_Z1 + 6.4, lawnMat)
-box("cie_lawn_s", 343.0, 401.0, GY, GY + 0.16, WS_Z0 - 6.4, WS_Z0 - 1.4, lawnMat)
+box("cie_lawn_n", 343.0, 404.0, GY, GY + 0.16, WN_Z1 + 1.2, WN_Z1 + 9.0, lawnMat)
+box("cie_lawn_s", 343.0, 401.0, GY, GY + 0.16, WS_Z0 - 9.0, WS_Z0 - 1.2, lawnMat)
 box("cie_podium_s", 350.0, 398.0, GY, 3.6, WS_Z0 - 1.8, WS_Z0 + 1.4, tileW, TW)
 box("cie_podium_s_green", 350.0, 398.0, 3.6, 3.9, WS_Z0 - 1.8, WS_Z0 + 1.4, greenRoof)
 box("cie_podium_n", 382.0, 404.0, GY, 3.6, WN_Z1 - 1.4, WN_Z1 + 1.5, tileW, TW)
@@ -715,10 +751,10 @@ def make_ribbon_x(name, xc, halfw, mat, lift=0.07):
     bm.free()
     return ob
 
-# 西端 2 组「双条」青蓝弧带（每组 2 条，间距 2.8m）
-for i, (xc, mat) in enumerate([(176.8, stripe1), (179.6, stripe2),
-                               (190.2, stripe1), (193.0, stripe2)]):
-    make_ribbon_x("dome2_stripe_%d" % i, xc, 0.62, mat, lift=0.38)
+# 西端 2 组「双条」青蓝弧带（每组 2 条，条宽 1.5m，组间距约 9m，统一亮青蓝）
+for i, (xc, mat) in enumerate([(176.6, stripe1), (179.6, stripe2),
+                               (189.8, stripe1), (192.8, stripe2)]):
+    make_ribbon_x("dome2_stripe_%d" % i, xc, 0.72, mat, lift=0.42)
 
 # 体育部附楼：x[258,270.8] z[62,82]，两层，top 6.9
 AX0, AX1, AZ0, AZ1, ATOP = 258.0, 270.8, 62.0, 82.0, 6.9
@@ -835,9 +871,9 @@ def _force_up(ob):
         bmesh.ops.reverse_faces(bm, faces=bm.faces)
     bm.to_mesh(ob.data); bm.free()
 
-def poly_face_up(name, pts, y, mat):
+def poly_face_up(name, pts, y, mat, uvs=None):
     verts = [(p[0], y, p[1]) for p in pts]
-    ob = mesh_obj(name, verts, [tuple(range(len(pts)))], mat)
+    ob = mesh_obj(name, verts, [tuple(range(len(pts)))], mat, uvs=uvs)
     bm = bmesh.new(); bm.from_mesh(ob.data)
     bmesh.ops.triangulate(bm, faces=bm.faces)
     bm.to_mesh(ob.data); bm.free()
@@ -910,7 +946,8 @@ poly_ring("lake2_path_out", L_OUT, 9.68, 10.08, -1.35, lakePathEdge)
 
 # 石砌驳岸 + 水面
 poly_ring("lake2_stone_rim", L_OUT, -0.35, 1.05, -1.34, lakeStone)
-poly_face_up("lake2_water", L_OUT, -1.43, lakeWater)
+_wuv = [((q[0] - 155.0) / 135.0, (q[1] - 112.0) / 110.0) for q in L_OUT]
+poly_face_up("lake2_water", L_OUT, -1.43, lakeWater, uvs=[_wuv])
 
 # 岸边白色景石（块石）
 _rng = random.Random(1229)
@@ -956,12 +993,19 @@ def flower(name, cx, cz, scale=1.0, n=8, y=-1.40):
             v.co.x, v.co.y, v.co.z = wx, wy, y
     return new_obj(name, bm, [fountain])
 
+def foam(name, cx, cz, y, r):
+    sphere(name + "_a", cx, cz, y, r, fountain, 10, 7)
+    sphere(name + "_b", cx + r * 0.75, cz + r * 0.35, y - r * 0.15, r * 0.62, fountain, 10, 6)
+    sphere(name + "_c", cx - r * 0.7, cz - r * 0.3, y - r * 0.2, r * 0.55, fountain, 10, 6)
+
 flower("lake2_fountain_0", 202.0, 142.0, 1.05)
 flower("lake2_fountain_1", 222.0, 146.0, 0.9)
 flower("lake2_fountain_2", 206.0, 172.0, 1.0)
 flower("lake2_fountain_3", 225.0, 186.0, 0.95)
 flower("lake2_fountain_4", 252.0, 193.0, 1.0)
 flower("lake2_fountain_5", 240.0, 202.0, 0.85)
+for _i, (_fx, _fz) in enumerate([(202.0, 142.0), (222.0, 146.0), (206.0, 172.0), (225.0, 186.0), (252.0, 193.0), (240.0, 202.0)]):
+    foam("lake2_foam_%d" % _i, _fx, _fz, -1.12, 1.05)
 
 # ============================================================
 # 5. 田径场：草坪贴图 + 五色阶梯看台（截图 01:25 / 宿舍楼背景）
@@ -970,20 +1014,23 @@ P_X0, P_X1, P_Z0, P_Z1 = -37.8, 35.2, 108.7, 266.1
 P_CX, P_CZ = -1.3, 187.4
 
 def draw_pitch(arr, w, h):
-    stripes = 14
-    arr[:, :, :3] = np.array(hex_srgb(0x5f9e40), dtype=np.float32)
+    stripes = 16
+    arr[:, :, :3] = np.array(hex_srgb(0x5a9a3f), dtype=np.float32)
     for i in range(stripes):
         y0 = int(round(i * h / stripes)); y1 = int(round((i + 1) * h / stripes))
-        arr[y0:y1, :, :3] = hex_srgb(0x8ec44f) if i % 2 == 0 else hex_srgb(0x62a141)
+        arr[y0:y1, :, :3] = hex_srgb(0x8cc24c) if i % 2 == 0 else hex_srgb(0x5f9f40)
     xs = P_X0 + (np.arange(w)[None, :] + 0.5) / w * (P_X1 - P_X0)
     zs = P_Z0 + (np.arange(h)[:, None] + 0.5) / h * (P_Z1 - P_Z0)
     ax = np.abs(xs - P_CX); az = np.abs(zs - P_CZ)
-    t = 0.16
-    m = ((np.abs(ax - 34.0) < t) & (az < 52.5)) | ((np.abs(az - 52.5) < t) & (ax < 34.0)) | ((az < t) & (ax < 34.0))
+    t = 0.18
+    HL, HW = 58.0, 36.0     # v3：画线放大到 72×116m，球门几乎贴近弯道（按截图 01:25）
+    m = ((np.abs(ax - HW) < t) & (az < HL)) | ((np.abs(az - HL) < t) & (ax < HW)) | ((az < t) & (ax < HW))
     m = m | (np.abs(np.hypot(xs - P_CX, zs - P_CZ) - 9.15) < t)
-    m = m | ((np.abs(ax - 20.15) < t) & (az > 36.0) & (az < 52.5)) | ((np.abs(az - 36.0) < t) & (ax < 20.15))
-    m = m | ((np.abs(ax - 9.15) < t) & (az > 47.0) & (az < 52.5)) | ((np.abs(az - 47.0) < t) & (ax < 9.15))
-    m = m | (np.hypot(ax, az - 41.5) < 0.30)
+    m = m | ((np.abs(ax - 20.5) < t) & (az > HL - 16.5) & (az < HL)) | ((np.abs(az - (HL - 16.5)) < t) & (ax < 20.5))
+    m = m | ((np.abs(ax - 9.2) < t) & (az > HL - 6.0) & (az < HL)) | ((np.abs(az - (HL - 6.0)) < t) & (ax < 9.2))
+    m = m | (np.hypot(ax, az - (HL - 11.0)) < 0.32)
+    # 球门（白框，略突出底线外）
+    m = m | ((az > HL) & (az < HL + 1.8) & (ax < 3.7) & ((np.abs(ax - 3.7) < 0.28) | (np.abs(az - (HL + 1.8)) < 0.28)))
     arr[m, :3] = hex_srgb(0xf2f1ea)
 
 IMG_PITCH = make_image("lm_pitch", 1024, 2048, draw_pitch)
@@ -1054,91 +1101,139 @@ col("col_stand_2026", -72.6, -57.0, STD_Z0 - 0.1, STD_Z1 + 0.1, 9.95)
 
 # ============================================================
 # 6. 8、9号宿舍楼 dorm_*（截图 01:41）：x[-182,-88] z[176,284] 六层白色 U 形围合
-#    西翼 + 东翼 + 北连接体 + 南侧三层门廊裙房 + 中央庭院 + 屋顶机房
+#    v3：西南塔 + 东南塔（各 6 层大格窗）+ 前部 2 层门廊连廊（中央 12m 门洞）+ 北侧后方楼 + 西塔北长翼
 # ============================================================
-DX0, DX1, DZ0, DZ1, DTOP = -182.0, -88.0, 176.0, 284.0, 22.8
-DWW, DEW = -151.5, -118.5
-DND, DPZ = 200.0, 258.0
-PY0, PTOP = 9.2, 12.6
+DX0, DX1, DZ0, DZ1 = -182.0, -88.0, 176.0, 284.0
+DTOP = GY + 22.0            # 六层，屋顶标高 20.4
+WT_X1 = -140.0              # 西塔（西南楼）x[-182,-140] z[236,284]
+ET_X0 = -116.0              # 东塔（东南楼）x[-116,-88] z[240,284]
+ET_Z0 = 240.0
+WW_X1, WW_Z1 = -150.0, 236.0  # 西塔后方向北延伸的长翼 x[-182,-150] z[176,236]
+BN_X0, BN_X1, BN_Z0, BN_Z1 = -148.0, -106.0, 196.0, 238.0  # 北侧后方 6 层楼
+PX0, PX1, PZ0, PZ1 = -142.0, -116.0, 260.0, 284.0        # 前部 2 层门廊连廊裙房
+PTOP = GY + 9.6
 
-box("dorm_w", DX0, DWW, GY, DTOP, DZ0, DZ1, dormWall)
-box("dorm_e", DEW, DX1, GY, DTOP, DZ0, DZ1, dormWall)
-box("dorm_n", DWW, DEW, GY, DTOP, DZ0, DND, dormWall)
-# 南裙房（中间留 12m 宽、9.2m 高的门廊）
-box("dorm_pod_sw", DWW, -141.0, GY, PTOP, DPZ, DZ1, dormWall)
-box("dorm_pod_se", -129.0, DEW, GY, PTOP, DPZ, DZ1, dormWall)
-box("dorm_pod_top", -141.0, -129.0, PY0 + 0.25, PTOP, DPZ, DZ1, dormWall)
-box("dorm_pod_back", -141.0, -129.0, GY, PTOP, DPZ, 271.0, dormWall)
-box("dorm_portal_ceil", -141.0, -129.0, PY0, PY0 + 0.25, 271.0, DZ1, dormTrim)
-box("dorm_portal_col_l", -141.6, -140.0, GY, PY0, 282.2, 284.3, dormTrim)
-box("dorm_portal_col_r", -130.0, -128.4, GY, PY0, 282.2, 284.3, dormTrim)
-box("dorm_lobby_glass", -140.4, -129.6, GY + 0.15, PY0 - 0.5, 270.94, 271.06, glassDark, 2.0, 2.4)
-box("dorm_lobby_door", -137.2, -132.8, GY + 0.15, GY + 3.3, 271.06, 271.18, dark)
-box("dorm_portal_floor", -141.0, -129.0, GY, GY + 0.06, 271.0, DZ1, dormPave)
+# ---- 主体体量 ----
+box("dorm_w", DX0, WT_X1, GY, DTOP, 236.0, DZ1, dormWall)
+box("dorm_wwing", DX0, WW_X1, GY, DTOP, DZ0, 236.0, dormWall)
+box("dorm_e", ET_X0, DX1, GY, DTOP, ET_Z0, DZ1, dormWall)
+box("dorm_n", BN_X0, BN_X1, GY, DTOP, BN_Z0, BN_Z1, dormWall)
 
-DGL, DMU = [], []
+# ---- 裙房：后部实体 + 前框架（左门廊 / 中 12m 大穿行门洞 / 右门廊） ----
+box("dorm_pod_core", PX0, PX1, GY, PTOP, PZ0, 274.0, dormWall)
+box("dorm_pod_upper", PX0, PX1, GY + 5.6, PTOP, 274.0, PZ1, dormWall)
+box("dorm_pod_lint_l", PX0, -136.6, GY + 4.5, GY + 5.6, 274.0, PZ1, dormWall)
+box("dorm_pod_lint_r", -121.4, PX1, GY + 4.5, GY + 5.6, 274.0, PZ1, dormWall)
+_piers = [(PX0, -140.4), (-136.6, -135.1), (-122.9, -121.4), (-117.6, PX1)]
+for _i, (_xa, _xb) in enumerate(_piers):
+    box("dorm_pod_pier%d" % _i, _xa, _xb, GY, GY + 5.6, 274.0, PZ1, dormWall)
+# 门廊凹口内的玻璃门厅 + 门
+box("dorm_porch_l_glass", -140.4, -136.6, GY + 0.2, GY + 4.35, 273.86, 274.02, glassDark, 2.0, 2.4)
+box("dorm_porch_r_glass", -121.4, -117.6, GY + 0.2, GY + 4.35, 273.86, 274.02, glassDark, 2.0, 2.4)
+box("dorm_lobby_glass", -135.1, -122.9, GY + 0.2, GY + 5.4, 273.86, 274.02, glassDark, 2.0, 2.4)
+box("dorm_lobby_door", -131.2, -126.8, GY + 0.18, GY + 3.4, 274.02, 274.14, dark)
+box("dorm_lobby_mull", -129.06, -128.94, GY + 0.2, GY + 5.4, 274.02, 274.12, dormTrim)
+box("dorm_porch_ceil_l", -140.4, -136.6, GY + 4.36, GY + 4.5, 274.0, PZ1, dormTrim)
+box("dorm_porch_ceil_r", -121.4, -117.6, GY + 4.36, GY + 4.5, 274.0, PZ1, dormTrim)
+box("dorm_portal_ceil", -135.1, -122.9, GY + 5.46, GY + 5.6, 274.0, PZ1, dormTrim)
+box("dorm_porch_floor", PX0, PX1, GY, GY + 0.08, 274.0, PZ1 + 0.3, dormPave)
 
-def win_set(orient, plane, centers, rows, w=2.6, h=2.1):
-    for c in centers:
-        for yc in rows:
-            if orient == 'S':
-                DGL.append((c - w / 2, c + w / 2, yc - h / 2, yc + h / 2, plane - 0.02, plane + 0.12))
-                for dc in (-w * 0.19, w * 0.19):
-                    DMU.append((c + dc - 0.075, c + dc + 0.075, yc - h / 2, yc + h / 2, plane + 0.12, plane + 0.19))
-                for dy in (-h * 0.21, h * 0.21):
-                    DMU.append((c - w / 2, c + w / 2, yc + dy - 0.075, yc + dy + 0.075, plane + 0.12, plane + 0.19))
-            elif orient == 'N':
-                DGL.append((c - w / 2, c + w / 2, yc - h / 2, yc + h / 2, plane - 0.12, plane + 0.02))
-                for dc in (-w * 0.19, w * 0.19):
-                    DMU.append((c + dc - 0.075, c + dc + 0.075, yc - h / 2, yc + h / 2, plane - 0.19, plane - 0.12))
-                for dy in (-h * 0.21, h * 0.21):
-                    DMU.append((c - w / 2, c + w / 2, yc + dy - 0.075, yc + dy + 0.075, plane - 0.19, plane - 0.12))
-            elif orient == 'E':
-                DGL.append((plane - 0.02, plane + 0.12, yc - h / 2, yc + h / 2, c - w / 2, c + w / 2))
-                for dc in (-w * 0.19, w * 0.19):
-                    DMU.append((plane + 0.12, plane + 0.19, yc - h / 2, yc + h / 2, c + dc - 0.075, c + dc + 0.075))
-                for dy in (-h * 0.21, h * 0.21):
-                    DMU.append((plane + 0.12, plane + 0.19, yc + dy - 0.075, yc + dy + 0.075, c - w / 2, c + w / 2))
-            else:
-                DGL.append((plane - 0.12, plane + 0.02, yc - h / 2, yc + h / 2, c - w / 2, c + w / 2))
-                for dc in (-w * 0.19, w * 0.19):
-                    DMU.append((plane - 0.19, plane - 0.12, yc - h / 2, yc + h / 2, c + dc - 0.075, c + dc + 0.075))
-                for dy in (-h * 0.21, h * 0.21):
-                    DMU.append((plane - 0.19, plane - 0.12, yc + dy - 0.075, yc + dy + 0.075, c - w / 2, c + w / 2))
+# ---- 大格窗：白色粗框 + 深色玻璃 + 十字窗棂 ----
+WG = {k: [] for k in 'SNEW'}
+WM = {k: [] for k in 'SNEW'}
 
-UROWS = [4.55, 8.65, 12.75, 16.85, 20.85]
-ROWS6 = [0.55] + UROWS
-ROWS3 = [0.55, 4.55, 8.65]
-# 西翼南立面（含左侧深色通高玻璃条 + 4 列窗）
-win_set('S', DZ1, [-165.4, -161.9, -158.4, -154.9], ROWS6)
-# 东翼南立面（2 列窗 + 右侧深色玻璃条）
-win_set('S', DZ1, [-114.9, -111.3], ROWS6)
-# 北连接体北立面 / 南立面（朝庭院）
-win_set('N', DZ0, [-146.5, -139.5, -132.5, -125.5], ROWS6, w=3.0)
-win_set('S', DND, [-143.5, -135.0, -126.5], ROWS6, w=3.0)
-# 东西翼内立面（朝庭院）
-win_set('E', DWW, [206.0, 214.0, 222.0, 230.0, 238.0, 246.0, 254.0], ROWS6, w=2.8)
-win_set('W', DEW, [206.0, 214.0, 222.0, 230.0, 238.0, 246.0, 254.0], ROWS6, w=2.8)
-# 南裙房南立面左右两段 / 北立面（朝庭院）
-win_set('S', DZ1, [-148.3, -144.3], ROWS3, w=2.4, h=2.0)
-win_set('S', DZ1, [-125.7, -121.7], ROWS3, w=2.4, h=2.0)
-win_set('N', DPZ, [-146.0, -135.0, -124.0], ROWS3, w=2.6, h=2.0)
-# 门廊上方横窗
-DGL.append((-138.8, -131.2, 10.2, 11.7, DZ1 - 0.02, DZ1 + 0.12))
-DMU.append((-138.8, -131.2, 10.9, 11.05, DZ1 + 0.12, DZ1 + 0.19))
+def add_win(o, plane, c, yc, w=3.45, h=2.65):
+    fw = 0.17; mw = 0.13
+    x0, x1, y0, y1 = c - w / 2, c + w / 2, yc - h / 2, yc + h / 2
+    if o == 'S':
+        WG[o].append((x0, x1, y0, y1, plane - 0.02, plane + 0.10))
+        z0, z1 = plane + 0.10, plane + 0.19
+        WM[o] += [(x0 - fw, x1 + fw, y1, y1 + fw, z0, z1), (x0 - fw, x1 + fw, y0 - fw, y0, z0, z1),
+                  (x0 - fw, x0, y0, y1, z0, z1), (x1, x1 + fw, y0, y1, z0, z1),
+                  (c - mw / 2, c + mw / 2, y0, y1, z0, z1), (x0, x1, yc - mw / 2, yc + mw / 2, z0, z1)]
+    elif o == 'N':
+        WG[o].append((x0, x1, y0, y1, plane - 0.10, plane + 0.02))
+        z0, z1 = plane - 0.19, plane - 0.10
+        WM[o] += [(x0 - fw, x1 + fw, y1, y1 + fw, z0, z1), (x0 - fw, x1 + fw, y0 - fw, y0, z0, z1),
+                  (x0 - fw, x0, y0, y1, z0, z1), (x1, x1 + fw, y0, y1, z0, z1),
+                  (c - mw / 2, c + mw / 2, y0, y1, z0, z1), (x0, x1, yc - mw / 2, yc + mw / 2, z0, z1)]
+    elif o == 'E':
+        z0, z1 = c - w / 2, c + w / 2
+        WG[o].append((plane - 0.02, plane + 0.10, y0, y1, z0, z1))
+        xa, xb = plane + 0.10, plane + 0.19
+        WM[o] += [(xa, xb, y1, y1 + fw, z0 - fw, z1 + fw), (xa, xb, y0 - fw, y0, z0 - fw, z1 + fw),
+                  (xa, xb, y0, y1, z0 - fw, z0), (xa, xb, y0, y1, z1, z1 + fw),
+                  (xa, xb, y0, y1, c - mw / 2, c + mw / 2), (xa, xb, yc - mw / 2, yc + mw / 2, z0, z1)]
+    else:  # 'W'
+        z0, z1 = c - w / 2, c + w / 2
+        WG[o].append((plane - 0.10, plane + 0.02, y0, y1, z0, z1))
+        xa, xb = plane - 0.19, plane - 0.10
+        WM[o] += [(xa, xb, y1, y1 + fw, z0 - fw, z1 + fw), (xa, xb, y0 - fw, y0, z0 - fw, z1 + fw),
+                  (xa, xb, y0, y1, z0 - fw, z0), (xa, xb, y0, y1, z1, z1 + fw),
+                  (xa, xb, y0, y1, c - mw / 2, c + mw / 2), (xa, xb, yc - mw / 2, yc + mw / 2, z0, z1)]
 
-boxes("dorm_glass", DGL, glassDark, 2.4, 2.2)
-boxes("dorm_mull", DMU, dormTrim)
+UROWS = [GY + 6.25, GY + 9.55, GY + 12.85, GY + 16.15, GY + 19.45]
+# 西塔南立面：左实墙 + 通高深色玻璃条（x -171..-166.6）+ 5 列×5 行大格窗 + 右白角
+WCOLS = [-163.5, -159.0, -154.5, -150.0, -145.5]
+for c in WCOLS:
+    for yc in UROWS:
+        add_win('S', DZ1, c, yc)
+# 东塔南立面：3 列×5 行大格窗 + 深色玻璃条（x -101.3..-97.1）+ 右整面白墙
+ECOLS = [-112.9, -108.45, -104.0]
+for c in ECOLS:
+    for yc in UROWS:
+        add_win('S', DZ1, c, yc)
+# 西塔后方向北长翼：东立面（朝院）与北立面
+for zc in (185.0, 191.5, 198.0, 204.5, 211.0, 217.5, 224.0, 230.5):
+    for yc in UROWS:
+        add_win('E', WW_X1, zc, yc, w=2.6, h=2.4)
+for xc in (-175.0, -168.0, -161.0, -154.0):
+    for yc in UROWS:
+        add_win('N', DZ0, xc, yc, w=2.6, h=2.4)
+# 东塔西立面（朝院）
+for zc in (245.0, 250.5, 256.0, 261.5, 267.0, 272.5, 278.0):
+    for yc in UROWS:
+        add_win('W', ET_X0, zc, yc, w=2.4, h=2.4)
+# 北侧后方楼：南立面 4 组双联窄高窗 × 6 行；北立面 4 列×5 行
+BROWS = [GY + 1.9 + 3.3 * i for i in range(6)]
+for bay in (-140.5, -131.2, -121.9, -112.6):
+    for off in (-1.25, 1.25):
+        for yc in BROWS:
+            add_win('S', BN_Z1, bay + off, yc, w=1.5, h=2.55)
+for xc in (-140.5, -131.2, -121.9, -112.6):
+    for yc in UROWS:
+        add_win('N', BN_Z0, xc, yc, w=3.2, h=2.5)
 
-# 两翼南立面的通高深色玻璃条
-box("dorm_w_strip", -171.6, -169.2, GY + 0.35, 22.2, DZ1 - 0.02, DZ1 + 0.12, glassDark, 2.0, 3.0)
-box("dorm_e_strip", -107.6, -105.4, GY + 0.35, 22.2, DZ1 - 0.02, DZ1 + 0.12, glassDark, 2.0, 3.0)
+for _o in 'SNEW':
+    if WG[_o]:
+        boxes("dorm_glass_" + _o, WG[_o], glassDark, 2.4, 2.2)
+        boxes("dorm_mull_" + _o, WM[_o], dormTrim)
 
-# 屋顶：板 + 女儿墙 + 电梯机房/设备
-box("dorm_roof_w", DX0 + 0.4, DWW - 0.4, DTOP, DTOP + 0.16, DZ0 + 0.4, DZ1 - 0.4, dormRoof)
-box("dorm_roof_e", DEW + 0.4, DX1 - 0.4, DTOP, DTOP + 0.16, DZ0 + 0.4, DZ1 - 0.4, dormRoof)
-box("dorm_roof_n", DWW + 0.4, DEW - 0.4, DTOP, DTOP + 0.16, DZ0 + 0.4, DND - 0.4, dormRoof)
-box("dorm_roof_pod", DWW + 0.3, DEW - 0.3, PTOP, PTOP + 0.16, DPZ + 0.3, DZ1 - 0.3, dormRoof)
+# 西塔 / 东塔南立面的通高深色玻璃条（带白框）
+for nm, xa, xb in [("dorm_w_strip", -171.0, -166.6), ("dorm_e_strip", -101.3, -97.1)]:
+    box(nm, xa, xb, GY + 4.5, GY + 20.6, DZ1 - 0.02, DZ1 + 0.12, glassDark, 2.0, 3.0)
+    box(nm + "_fr_l", xa - 0.16, xa, GY + 4.4, GY + 20.75, DZ1 - 0.02, DZ1 + 0.18, dormTrim)
+    box(nm + "_fr_r", xb, xb + 0.16, GY + 4.4, GY + 20.75, DZ1 - 0.02, DZ1 + 0.18, dormTrim)
+    box(nm + "_fr_t", xa - 0.16, xb + 0.16, GY + 20.6, GY + 20.75, DZ1 - 0.02, DZ1 + 0.18, dormTrim)
+
+# 首层：两塔窗下玻璃门厅 + 白色壁柱 + 窗上白色腰线
+box("dorm_w_ground", -165.6, -144.0, GY + 0.25, GY + 3.5, DZ1 - 0.02, DZ1 + 0.10, glassDark, 2.2, 2.4)
+box("dorm_w_fascia", -166.2, -143.4, GY + 3.5, GY + 4.6, DZ1 - 0.01, DZ1 + 0.16, dormTrim)
+box("dorm_e_ground", -114.8, -102.2, GY + 0.25, GY + 3.5, DZ1 - 0.02, DZ1 + 0.10, glassDark, 2.2, 2.4)
+box("dorm_e_fascia", -115.4, -101.6, GY + 3.5, GY + 4.6, DZ1 - 0.01, DZ1 + 0.16, dormTrim)
+wpil = []
+for c in [-166.0, -161.2, -156.2, -151.2, -146.2, -142.4]:
+    wpil.append((c - 0.22, c + 0.22, GY, GY + 3.55, DZ1, DZ1 + 0.22))
+for c in [-114.8, -110.7, -106.2, -101.8]:
+    wpil.append((c - 0.22, c + 0.22, GY, GY + 3.55, DZ1, DZ1 + 0.22))
+boxes("dorm_ground_piers", wpil, dormTrim)
+
+# ---- 屋顶：白色屋面板 + 女儿墙 + 机房/设备 ----
+box("dorm_roof_w", DX0 + 0.4, WT_X1 - 0.4, DTOP, DTOP + 0.16, 236.4, DZ1 - 0.4, dormRoof)
+box("dorm_roof_ww", DX0 + 0.4, WW_X1 - 0.4, DTOP, DTOP + 0.16, DZ0 + 0.4, 235.6, dormRoof)
+box("dorm_roof_e", ET_X0 + 0.4, DX1 - 0.4, DTOP, DTOP + 0.16, ET_Z0 + 0.4, DZ1 - 0.4, dormRoof)
+box("dorm_roof_n", BN_X0 + 0.4, BN_X1 - 0.4, DTOP, DTOP + 0.16, BN_Z0 + 0.4, BN_Z1 - 0.4, dormRoof)
+box("dorm_roof_pod", PX0 + 0.3, PX1 - 0.3, PTOP, PTOP + 0.16, PZ0 + 0.3, PZ1 - 0.3, dormRoof)
 
 def roof_parapet(name, x0, x1, z0, z1, y0, top, mat=None, t=0.38):
     mat = mat or dormTrim
@@ -1148,37 +1243,48 @@ def roof_parapet(name, x0, x1, z0, z1, y0, top, mat=None, t=0.38):
         (x0, x0 + t, y0, top, z0, z1),
         (x1 - t, x1, y0, top, z0, z1)], mat)
 
-roof_parapet("dorm_para_w", DX0, DWW, DZ0, DZ1, DTOP, DTOP + 0.78)
-roof_parapet("dorm_para_e", DEW, DX1, DZ0, DZ1, DTOP, DTOP + 0.78)
-roof_parapet("dorm_para_n", DWW, DEW, DZ0, DND, DTOP, DTOP + 0.78)
-roof_parapet("dorm_para_pod", DWW, DEW, DPZ, DZ1, PTOP, PTOP + 0.66)
+roof_parapet("dorm_para_w", DX0, WT_X1, 236.0, DZ1, DTOP, DTOP + 0.72)
+roof_parapet("dorm_para_ww", DX0, WW_X1, DZ0, 236.0, DTOP, DTOP + 0.72)
+roof_parapet("dorm_para_e", ET_X0, DX1, ET_Z0, DZ1, DTOP, DTOP + 0.72)
+roof_parapet("dorm_para_n", BN_X0, BN_X1, BN_Z0, BN_Z1, DTOP, DTOP + 0.72)
+roof_parapet("dorm_para_pod", PX0, PX1, PZ0, PZ1, PTOP, PTOP + 0.62)
 
+# 屋面设备房 / 空调箱（截图：每栋屋顶 1 个白色机房舱 + 小箱）
 eq = [
-    (-172.0, -162.0, DTOP + 0.16, DTOP + 2.5, 226.0, 236.0),
-    (-168.0, -161.0, DTOP + 0.16, DTOP + 1.7, 204.0, 209.5),
-    (-106.0, -96.0, DTOP + 0.16, DTOP + 2.5, 224.0, 234.0),
-    (-110.0, -103.0, DTOP + 0.16, DTOP + 1.7, 250.0, 255.5),
-    (-144.0, -134.0, DTOP + 0.16, DTOP + 2.3, 182.0, 190.0),
-    (-146.0, -140.0, PTOP + 0.16, PTOP + 2.3, 262.0, 270.0),
-    (-124.0, -118.0, PTOP + 0.16, PTOP + 1.9, 264.0, 270.0),
+    (-163.5, -152.5, DTOP + 0.16, DTOP + 2.8, 257.0, 268.0),
+    (-148.5, -143.5, DTOP + 0.16, DTOP + 1.5, 247.0, 252.0),
+    (-109.5, -98.5, DTOP + 0.16, DTOP + 2.8, 257.0, 268.0),
+    (-112.0, -107.0, DTOP + 0.16, DTOP + 1.4, 247.0, 252.0),
+    (-134.0, -124.0, DTOP + 0.16, DTOP + 2.5, 208.0, 218.0),
+    (-170.0, -164.0, DTOP + 0.16, DTOP + 1.3, 214.0, 220.0),
+    (-160.0, -154.0, DTOP + 0.16, DTOP + 1.2, 196.0, 202.0),
 ]
 boxes("dorm_roof_equip", eq, dormTrim)
+box("dorm_roof_pod_eq", -132.0, -126.0, PTOP + 0.16, PTOP + 1.5, 262.0, 267.5, dormTrim)
 
-# 庭院铺装 + 椭圆草坪 + 首层入口广场/台阶
-box("dorm_court_pave", DWW, DEW, GY, GY + 0.12, DND, DPZ, dormPave)
-_lawn_pts = [(-134.5 + 5.6 * math.cos(2 * math.pi * i / 36), 228.0 + 9.6 * math.sin(2 * math.pi * i / 36)) for i in range(36)]
-poly_face_up("dorm_court_lawn", _lawn_pts, GY + 0.15, lawnMat)
-box("dorm_plaza", DX0 - 2.0, DX1 + 2.0, GY, GY + 0.12, DZ1, DZ1 + 9.0, dormPave)
-box("dorm_step1", -141.0, -129.0, GY, GY + 0.30, DZ1 + 0.2, DZ1 + 3.0, dormPave)
-box("dorm_step2", -140.4, -129.6, GY, GY + 0.15, DZ1 + 3.0, DZ1 + 4.4, dormPave)
+# ---- 台阶、广场、庭院 ----
+box("dorm_plaza", DX0 - 2.0, DX1 + 2.0, GY, GY + 0.10, DZ1, DZ1 + 9.5, dormPave)
+box("dorm_step_p1", -135.6, -122.4, GY, GY + 0.28, DZ1 + 0.2, DZ1 + 2.8, dormPave)
+box("dorm_step_p2", -136.2, -121.8, GY, GY + 0.14, DZ1 + 2.8, DZ1 + 4.4, dormPave)
+box("dorm_step_l", -140.9, -136.1, GY, GY + 0.16, DZ1 + 0.2, DZ1 + 1.8, dormPave)
+box("dorm_step_r", -121.9, -117.1, GY, GY + 0.16, DZ1 + 0.2, DZ1 + 1.8, dormPave)
+box("dorm_court_pave", -150.0, -106.0, GY, GY + 0.10, BN_Z1, PZ0, dormPave)
+_lawn_pts = [(-128.0 + 10.5 * math.cos(2 * math.pi * i / 40), 249.0 + 6.2 * math.sin(2 * math.pi * i / 40)) for i in range(40)]
+poly_face_up("dorm_court_lawn", _lawn_pts, GY + 0.14, lawnMat)
+# 裙房屋顶平台上的弧形草坪（截图中的绿色弧边）
+_p_lawn = [(-138.6 + 5.2 * math.cos(2 * math.pi * i / 36), 265.5 + 3.4 * math.sin(2 * math.pi * i / 36)) for i in range(36)]
+_p_lawn = [p for p in _p_lawn if p[0] >= PX0 + 0.5 and p[1] >= PZ0 + 0.5]
+if len(_p_lawn) >= 3:
+    poly_face_up("dorm_pod_lawn", _p_lawn, PTOP + 0.20, lawnMat)
 
-col("col_dorm_w", DX0, DWW, DZ0, DZ1, DTOP + 1.0)
-col("col_dorm_e", DEW, DX1, DZ0, DZ1, DTOP + 1.0)
-col("col_dorm_n", DWW, DEW, DZ0, DND, DTOP + 1.0)
-col("col_dorm_pod_l", DWW, -141.0, DPZ, DZ1, PTOP + 0.8)
-col("col_dorm_pod_r", -129.0, DEW, DPZ, DZ1, PTOP + 0.8)
-col("col_dorm_pod_back", -141.0, -129.0, DPZ, 271.0, PY0 + 0.8)
-
+# ---- 碰撞盒 ----
+col("col_dorm_w", DX0, WT_X1, 236.0, DZ1, DTOP + 1.0)
+col("col_dorm_ww", DX0, WW_X1, DZ0, 236.0, DTOP + 1.0)
+col("col_dorm_e", ET_X0, DX1, ET_Z0, DZ1, DTOP + 1.0)
+col("col_dorm_n", BN_X0, BN_X1, BN_Z0, BN_Z1, DTOP + 1.0)
+col("col_dorm_pod_back", PX0, PX1, PZ0, 274.0, PTOP + 0.8)
+for _i, (_xa, _xb) in enumerate(_piers):
+    col("col_dorm_pod_pier%d" % _i, _xa, _xb, 274.0, PZ1, PTOP + 0.8)
 # ================= 打包贴图、保存、导出 =================
 blend_path = os.path.join(OUT_DIR, "campus_landmarks.blend")
 glb_path = os.path.join(OUT_DIR, "campus_landmarks.glb")
